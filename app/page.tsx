@@ -1,4 +1,4 @@
-import type { Metadata } from 'next'
+import { pageMetadata } from '@/lib/seo/metadata'
 import Link from 'next/link'
 import { CategoryCarousel } from '@/components/home/CategoryCarousel'
 import { CategoryTile } from '@/components/home/CategoryTile'
@@ -12,7 +12,6 @@ import { LeadSection } from '@/components/home/LeadSection'
 import { JsonLd } from '@/components/seo/JsonLd'
 import { getCategoriesWithCounts, getQuiz, getStarterCards } from '@/lib/quiz/catalog'
 import { getAllPosts } from '@/lib/api'
-import { SITE } from '@/lib/site'
 import { CATEGORY_UI } from '@/lib/quiz/category-ui'
 import { CATEGORIES } from '@/lib/quiz/categories'
 
@@ -20,12 +19,11 @@ const TITLE = 'Психологические тесты онлайн беспл
 const DESCRIPTION =
 	'Тесты на тип личности, темперамент, стресс, отношения и карьеру. Бесплатно и без регистрации: подробный разбор по шкалам, PDF и сравнение с другими.'
 
-export const metadata: Metadata = {
-	title: { absolute: `${TITLE} | SkillQuiz` },
-	description: DESCRIPTION,
-	alternates: { canonical: '/' },
-	openGraph: { url: SITE.url, title: TITLE, description: DESCRIPTION }
-}
+export const metadata = pageMetadata({
+	path: '/',
+	title: TITLE,
+	description: DESCRIPTION
+})
 
 const FAQ = [
 	{

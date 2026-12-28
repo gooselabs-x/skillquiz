@@ -1,3 +1,4 @@
+import { JsonLd } from './JsonLd'
 import Link from 'next/link'
 import { ChevronRight } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -81,10 +82,7 @@ export function Breadcrumbs({ items, className }: BreadcrumbsProps) {
 				})}
 			</ol>
 
-			<script
-				type='application/ld+json'
-				dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
-			/>
+			<JsonLd data={jsonLd} />
 		</nav>
 	)
 }

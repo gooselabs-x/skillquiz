@@ -1,4 +1,4 @@
-import type { Metadata } from 'next'
+import { pageMetadata } from '@/lib/seo/metadata'
 import Link from 'next/link'
 import { ArrowUpRight, FileCode2 } from 'lucide-react'
 import { Button } from '@/components/gooseui/button'
@@ -7,12 +7,12 @@ import { getAllPosts } from '@/lib/api'
 import { getAllQuizzes, getCategoriesWithCounts } from '@/lib/quiz/catalog'
 import { CATEGORY_UI } from '@/lib/quiz/category-ui'
 
-export const metadata: Metadata = {
+export const metadata = pageMetadata({
 	title: 'Карта сайта',
 	description:
 		'Все тесты SkillQuiz по темам, статьи блога и информация о проекте.',
-	alternates: { canonical: '/sitemap' }
-}
+	path: '/sitemap'
+})
 
 const info = [
 	{ href: '/about', title: 'О проекте' },

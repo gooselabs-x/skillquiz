@@ -1,3 +1,4 @@
+import { pageMetadata } from '@/lib/seo/metadata'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
@@ -32,22 +33,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 	const { slug } = await params
 	const quiz = getQuiz(slug)
 	if (!quiz) return {}
-	return {
-		title: { absolute: `${quiz.seo.title} | SkillQuiz` },
-		description: quiz.seo.description,
-		alternates: { canonical: `/tests/${quiz.slug}` },
-		openGraph: {
-			type: 'website',
-			url: `${SITE.url}/tests/${quiz.slug}`,
-			title: quiz.seo.title,
-			description: quiz.seo.description
-		},
-		twitter: {
-			card: 'summary_large_image',
-			title: quiz.seo.title,
-			description: quiz.seo.description
-		}
-	}
+	return pageMetadata({
+		path: `/tests/${quiz.slug}`,
+		image: `/tests/${quiz.slug}/opengraph-image`,
+		title: quiz.seo.title,
+		description: quiz.seo.description
+	})
 }
 
 export default async function QuizPage({ params }: Props) {
@@ -132,6 +123,24 @@ export default async function QuizPage({ params }: Props) {
 							{quiz.method}
 						</p>
 					</section>
+
+					{(quiz.kind === 'index' || quiz.kind === 'profile') && (
+						<section className='mt-10' aria-labelledby='scales'>
+							<h2 id='scales' className='text-2xl sm:text-3xl'>
+								Что означают шкалы на диаграмме
+							</h2>
+							<dl className='mt-5 space-y-4'>
+								{Object.entries(quiz.scales).map(([id, scale]) => (
+									<div key={id}>
+										<dt className='font-semibold'>{scale.label}</dt>
+										<dd className='mt-1 leading-relaxed text-muted-foreground'>
+											{scale.description}
+										</dd>
+									</div>
+								))}
+							</dl>
+						</section>
+					)}
 
 					{quiz.kind === 'typology' && (
 						<section className='mt-10' aria-labelledby='types'>

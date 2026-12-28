@@ -60,7 +60,7 @@ export default defineProfileQuiz({
 	],
 	disclaimer: 'psychology',
 	published: '2026-11-21',
-	updated: '2026-12-22',
+	updated: '2026-12-29',
 	profileLabel: 'Ваш профиль личности',
 	profileSummary: 'Профиль по пяти чертам «Большой пятёрки».',
 	scales: {

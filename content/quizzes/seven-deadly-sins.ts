@@ -73,6 +73,7 @@ export default defineIndexQuiz({
 	related: ['difficult-character', 'personality-type', 'procrastination', 'jealousy'],
 	disclaimer: 'psychology',
 	published: '2026-12-25',
+	updated: '2026-12-29',
 	indexLabel: 'Общая греховность',
 	scales: {
 		pride: {

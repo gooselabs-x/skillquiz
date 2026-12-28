@@ -1,15 +1,15 @@
-import type { Metadata } from 'next'
+import { pageMetadata } from '@/lib/seo/metadata'
 import Link from 'next/link'
 import { TextPage } from '@/components/layout/TextPage'
 import { getAllQuizzes, getCategoriesWithCounts } from '@/lib/quiz/catalog'
 import { testsLabel } from '@/lib/utils/pluralize'
 
-export const metadata: Metadata = {
+export const metadata = pageMetadata({
 	title: 'О проекте',
 	description:
 		'SkillQuiz: бесплатные психологические и развивающие тесты с подробным разбором результата. Как устроены тесты, откуда берутся шкалы и чего от них не стоит ждать.',
-	alternates: { canonical: '/about' }
-}
+	path: '/about'
+})
 
 export default function AboutPage() {
 	const total = getAllQuizzes().length

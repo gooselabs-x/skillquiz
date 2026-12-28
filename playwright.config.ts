@@ -35,7 +35,7 @@ export default defineConfig({
 		{
 			name: 'desktop',
 			use: { viewport: { width: 1366, height: 900 } },
-			testMatch: /(pages|account)\.spec\.ts/
+			testMatch: /(pages|account|seo)\.spec\.ts/
 		}
 	],
 	webServer: process.env.E2E_BASE_URL

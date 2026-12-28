@@ -1,15 +1,14 @@
-import type { Metadata } from 'next'
+import { pageMetadata } from '@/lib/seo/metadata'
 import { AccountView } from '@/components/account/AccountView'
 import { Breadcrumbs } from '@/components/seo/Breadcrumbs'
 import { getAllQuizzes, getCards, getCategoriesWithCounts, getRelatedCards, getStarterCards } from '@/lib/quiz/catalog'
-import { NOINDEX } from '@/lib/seo/noindex'
 
-export const metadata: Metadata = {
+export const metadata = pageMetadata({
 	title: 'Личный кабинет',
 	description: 'Ваши результаты тестов на SkillQuiz: все попытки с датами, начатые тесты и что пройти дальше.',
-	alternates: { canonical: '/account' },
-	robots: NOINDEX
-}
+	path: '/account',
+	noindex: true
+})
 
 export default function AccountPage() {
 	return (

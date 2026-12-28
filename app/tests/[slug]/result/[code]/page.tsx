@@ -41,9 +41,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 		title: { absolute: `${title} | ${data.quiz.title}` },
 		description,
 		robots: NOINDEX,
-		alternates: { canonical: `/tests/${slug}` },
 		openGraph: {
 			type: 'website',
+			siteName: SITE.name,
+			locale: SITE.locale,
 			url: `${SITE.url}/tests/${slug}/result/${code}`,
 			title,
 			description

@@ -1,15 +1,15 @@
-import type { Metadata } from 'next'
+import { pageMetadata } from '@/lib/seo/metadata'
 import Link from 'next/link'
 import { TextPage } from '@/components/layout/TextPage'
 import { LEGAL_UPDATED, OPERATOR } from '@/lib/legal'
 import { SITE } from '@/lib/site'
 
-export const metadata: Metadata = {
+export const metadata = pageMetadata({
 	title: 'Согласие на обработку персональных данных',
 	description: `Текст согласия на обработку персональных данных при отправке заявки на сайте ${SITE.domain}.`,
-	alternates: { canonical: '/consent' },
-	robots: { index: false, follow: true }
-}
+	path: '/consent',
+	noindex: true
+})
 
 export default function ConsentPage() {
 	return (

@@ -52,6 +52,7 @@ export default defineIndexQuiz({
 	related: ['procrastination', 'impostor-syndrome', 'self-esteem', 'work-life-balance'],
 	disclaimer: 'psychology',
 	published: '2026-11-21',
+	updated: '2026-12-29',
 	indexLabel: 'Уровень перфекционизма',
 	scales: {
 		self: {
