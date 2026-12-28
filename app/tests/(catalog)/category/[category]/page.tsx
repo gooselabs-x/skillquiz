@@ -1,3 +1,4 @@
+import { pageMetadata } from '@/lib/seo/metadata'
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { JsonLd } from '@/components/seo/JsonLd'
@@ -20,17 +21,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 	const { category } = await params
 	if (!isCategoryId(category)) return {}
 	const c = CATEGORIES[category]
-	return {
+	return pageMetadata({
+		path: `/tests/category/${category}`,
 		title: c.seoTitle,
 		description: c.seoDescription,
-		alternates: { canonical: `/tests/category/${category}` },
-		openGraph: {
-			url: `${SITE.url}/tests/category/${category}`,
-			title: c.seoTitle,
-			description: c.seoDescription,
-			images: [{ url: `/tests/category/${category}/opengraph-image`, alt: c.title, width: 1200, height: 630 }]
-		}
-	}
+		image: `/tests/category/${category}/opengraph-image`
+	})
 }
 
 export default async function CategoryPage({ params }: Props) {

@@ -8,9 +8,9 @@ import { SITE } from '@/lib/site'
  * поисковики перестают им доверять. Для тестов и статей
  * это updated или дата публикации, для разделов и статики дата правки текстов.
  */
-const STATIC_UPDATED = '2026-11-21'
+const STATIC_UPDATED = '2026-12-23'
 /** Правка текстов главной, каталога и разделов */
-const CATALOG_UPDATED = '2026-12-25'
+const CATALOG_UPDATED = '2026-12-29'
 
 const quizDate = (q: { published: string; updated?: string }) => q.updated ?? q.published
 
@@ -25,7 +25,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
 	return [
 		{ url: url('/'), lastModified: latestContent, changeFrequency: 'weekly', priority: 1 },
 		{ url: url('/sitemap'), lastModified: latestContent, changeFrequency: 'weekly', priority: 0.3 },
-		{ url: url('/tests'), lastModified: latestQuiz, changeFrequency: 'weekly', priority: 0.9 },
+		{ url: url('/tests'), lastModified: latestContent, changeFrequency: 'weekly', priority: 0.9 },
 		...getCategoriesWithCounts().map(c => ({
 			url: url(`/tests/category/${c.id}`),
 			lastModified: [CATALOG_UPDATED, ...quizzes.filter(q => q.category === c.id).map(quizDate)].sort().at(-1),
@@ -47,7 +47,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
 		})),
 		...['/about', '/contact', '/privacy', '/terms'].map(path => ({
 			url: url(path),
-			lastModified: STATIC_UPDATED,
+			lastModified: path === '/about' ? latestQuiz : path === '/contact' ? STATIC_UPDATED : '2026-12-24',
 			changeFrequency: 'yearly' as const,
 			priority: 0.3
 		}))

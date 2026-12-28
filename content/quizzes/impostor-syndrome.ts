@@ -61,6 +61,7 @@ export default defineIndexQuiz({
 	related: ['self-esteem', 'perfectionism', 'anxiety-level', 'work-motivation'],
 	disclaimer: 'psychology',
 	published: '2026-11-21',
+	updated: '2026-12-29',
 	indexLabel: 'Свобода от синдрома самозванца',
 	scales: {
 		confidence: {

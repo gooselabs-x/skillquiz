@@ -1,4 +1,4 @@
-import type { Metadata } from 'next'
+import { pageMetadata } from '@/lib/seo/metadata'
 import { getAllPosts } from '@/lib/api'
 import { getQuiz } from '@/lib/quiz/catalog'
 import { CATEGORY_UI } from '@/lib/quiz/category-ui'
@@ -12,12 +12,12 @@ const TITLE = 'Блог о психологии, привычках и само�
 const DESCRIPTION =
 	'Статьи о характере, отношениях, работе, привычках и деньгах. Примеры из жизни, упражнения и тесты для самопроверки.'
 
-export const metadata: Metadata = {
+export const metadata = pageMetadata({
+	path: '/blog',
+	image: '/blog/opengraph-image',
 	title: TITLE,
-	description: DESCRIPTION,
-	alternates: { canonical: '/blog' },
-	openGraph: { url: `${SITE.url}/blog`, title: TITLE, description: DESCRIPTION }
-}
+	description: DESCRIPTION
+})
 
 export default function BlogPage() {
 	const posts = getAllPosts().map(

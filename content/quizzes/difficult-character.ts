@@ -83,6 +83,7 @@ export default defineIndexQuiz({
 	],
 	disclaimer: 'psychology',
 	published: '2026-12-24',
+	updated: '2026-12-29',
 	indexLabel: 'Тяжесть характера',
 	scales: {
 		callousness: {

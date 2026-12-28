@@ -21,7 +21,8 @@ import {
 import { CATEGORY_UI } from '@/lib/quiz/category-ui'
 import { PageTransition } from '@/components/layout/PageTransition'
 import { ChromeHeightVar } from '@/components/layout/ChromeHeightVar'
-import { SITE } from '@/lib/site'
+import { NOINDEX } from '@/lib/seo/noindex'
+import { IS_PREVIEW, SITE } from '@/lib/site'
 
 // Акцент раздела также нужен кнопкам вне main, включая кнопку прокрутки.
 const categoryColors = Object.entries(CATEGORY_UI)
@@ -42,19 +43,6 @@ export const metadata: Metadata = {
 	applicationName: SITE.name,
 	creator: SITE.author,
 	publisher: SITE.name,
-	openGraph: {
-		type: 'website',
-		locale: SITE.locale,
-		url: SITE.url,
-		siteName: SITE.name,
-		title: TITLE,
-		description: SITE.description
-	},
-	twitter: {
-		card: 'summary_large_image',
-		title: TITLE,
-		description: SITE.description
-	},
 	icons: {
 		icon: [
 			{ url: '/favicon.ico?v=spiral2', sizes: 'any' },
@@ -68,11 +56,7 @@ export const metadata: Metadata = {
 		],
 		apple: [{ url: '/favicon-180x180.png?v=spiral2', sizes: '180x180' }]
 	},
-	alternates: {
-		canonical: '/',
-		types: { 'application/rss+xml': `${SITE.url}/rss.xml` }
-	},
-	robots: {
+	robots: IS_PREVIEW ? NOINDEX : {
 		index: true,
 		follow: true,
 		googleBot: {

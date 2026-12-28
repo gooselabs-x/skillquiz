@@ -1,3 +1,4 @@
+import { pageMetadata } from '@/lib/seo/metadata'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
@@ -28,34 +29,17 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 	const { slug } = await params
 	const post = getPostBySlug(slug)
 	if (!post) return {}
-	const url = `${SITE.url}/blog/${post.slug}`
-	return {
+	return pageMetadata({
+		path: `/blog/${post.slug}`,
 		title: post.title,
 		description: post.excerpt,
-		alternates: { canonical: `/blog/${post.slug}` },
-		authors: [{ name: post.author.name }],
-		openGraph: {
-			type: 'article',
-			url,
-			title: post.title,
-			description: post.excerpt,
+		image: `/blog/${post.slug}/opengraph-image`,
+		article: {
+			author: post.author.name,
 			publishedTime: post.date,
-			modifiedTime: post.updated ?? post.date,
-			images: [
-				{
-					url: `/blog/${post.slug}/opengraph-image`,
-					width: 1200,
-					height: 630,
-					alt: post.title
-				}
-			]
-		},
-		twitter: {
-			card: 'summary_large_image',
-			title: post.title,
-			description: post.excerpt
+			modifiedTime: post.updated ?? post.date
 		}
-	}
+	})
 }
 
 export default async function PostPage({ params }: Props) {

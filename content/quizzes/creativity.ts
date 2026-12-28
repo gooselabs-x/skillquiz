@@ -71,6 +71,7 @@ export default defineIndexQuiz({
 	],
 	disclaimer: 'psychology',
 	published: '2026-11-21',
+	updated: '2026-12-29',
 	indexLabel: 'Креативность',
 	scales: {
 		ideas: {

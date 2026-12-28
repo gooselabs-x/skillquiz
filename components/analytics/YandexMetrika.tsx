@@ -1,50 +1,60 @@
 'use client'
 
 import Script from 'next/script'
+import { usePathname } from 'next/navigation'
+import { useEffect, useRef } from 'react'
 import { IS_PREVIEW, YANDEX_METRIKA_ID } from '@/lib/site'
 
-const YandexMetrika = () => {
-	const metrikaId = YANDEX_METRIKA_ID
-	const isDevelopment = process.env.NODE_ENV === 'development'
+const enabled = process.env.NODE_ENV === 'production' && !IS_PREVIEW
 
-	// Просмотры в разработке и на превью не должны попадать в статистику сайта
-	if (isDevelopment || IS_PREVIEW) {
-		return null
-	}
+// Ответы закодированы в адресе результата. В отчёте достаточно названия теста.
+function reportUrl(url: string) {
+	return url.replace(/(\/tests\/[^/?#]+\/result)\/[^/?#]+/, '$1')
+}
 
+export default function YandexMetrika() {
+	const pathname = usePathname()
+	const previous = useRef<string | null>(null)
+
+	useEffect(() => {
+		if (!enabled) return
+		const id = YANDEX_METRIKA_ID
+		const url = reportUrl(location.href)
+		if (previous.current === url) return
+
+		if (previous.current === null) {
+			// Очередь собирает переходы и цели до загрузки внешнего скрипта.
+			const queue: unknown[][] = []
+			window.ym ??= Object.assign(function enqueue(...args: unknown[]) {
+				queue.push(args)
+			}, { a: queue, l: Date.now() })
+			window.ym(id, 'init', {
+				defer: true,
+				ssr: true,
+				webvisor: true,
+				clickmap: true,
+				ecommerce: 'dataLayer',
+				accurateTrackBounce: true,
+				trackLinks: true
+			})
+		}
+		window.ym?.(id, 'hit', url, {
+			title: document.title,
+			referer: previous.current ?? reportUrl(document.referrer)
+		})
+		previous.current = url
+	}, [pathname])
+
+	if (!enabled) return null
 	return (
 		<>
-			<Script
-				id='yandex-metrika'
-				strategy='lazyOnload'
-				dangerouslySetInnerHTML={{
-					__html: `
-						(function(m,e,t,r,i,k,a){
-							m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
-							m[i].l=1*new Date();
-							for (var j = 0; j < document.scripts.length; j++) {if (document.scripts[j].src === r) { return; }}
-							k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)
-						})(window, document,'script','https://mc.yandex.ru/metrika/tag.js?id=${metrikaId}', 'ym');
-
-						ym(${metrikaId}, 'init', {
-							ssr:true,
-							webvisor:true,
-							clickmap:true,
-							ecommerce:"dataLayer",
-							referrer: document.referrer,
-							url: location.href,
-							accurateTrackBounce:true,
-							trackLinks:true
-						});
-					`
-				}}
-			/>
+			<Script src={`https://mc.yandex.ru/metrika/tag.js?id=${YANDEX_METRIKA_ID}`} strategy='lazyOnload' />
 			<noscript>
 				<div>
 					{/* eslint-disable-next-line @next/next/no-img-element */}
 					<img
-						src={`https://mc.yandex.ru/watch/${metrikaId}`}
-						style={{ position: 'absolute', left: '-9999px' }}
+						src={`https://mc.yandex.ru/watch/${YANDEX_METRIKA_ID}`}
+						style={{ position: 'absolute', left: '-625rem' }}
 						alt=''
 					/>
 				</div>
@@ -52,5 +62,3 @@ const YandexMetrika = () => {
 		</>
 	)
 }
-
-export default YandexMetrika

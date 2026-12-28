@@ -1,13 +1,13 @@
-import type { Metadata } from 'next'
+import { pageMetadata } from '@/lib/seo/metadata'
 import { Mail, Send } from 'lucide-react'
 import { TextPage } from '@/components/layout/TextPage'
 import { SITE } from '@/lib/site'
 
-export const metadata: Metadata = {
+export const metadata = pageMetadata({
 	title: 'Контакты',
 	description: 'Как связаться с командой SkillQuiz через Telegram. Пишите про ошибки в тестах, идеи новых тестов и сотрудничество.',
-	alternates: { canonical: '/contact' }
-}
+	path: '/contact'
+})
 
 export default function ContactPage() {
 	return (

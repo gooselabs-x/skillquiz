@@ -1,15 +1,15 @@
-import type { Metadata } from 'next'
+import { pageMetadata } from '@/lib/seo/metadata'
 import Link from 'next/link'
 import { TextPage } from '@/components/layout/TextPage'
 import { LEGAL_UPDATED, OPERATOR } from '@/lib/legal'
 import { SITE } from '@/lib/site'
 
-export const metadata: Metadata = {
+export const metadata = pageMetadata({
 	title: 'Политика конфиденциальности',
 	description:
 		'Какие данные SkillQuiz получает при прохождении тестов: анонимные баллы для сравнения, история в браузере, личный кабинет, Яндекс Метрика и cookie.',
-	alternates: { canonical: '/privacy' }
-}
+	path: '/privacy'
+})
 
 export default function PrivacyPage() {
 	return (

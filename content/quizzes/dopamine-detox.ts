@@ -63,7 +63,7 @@ export default defineIndexQuiz({
 	],
 	disclaimer: 'psychology',
 	published: '2026-11-21',
-	updated: '2026-12-22',
+	updated: '2026-12-29',
 	indexLabel: 'Контроль над стимулами',
 	scales: {
 		screen: {

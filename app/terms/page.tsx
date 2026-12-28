@@ -1,14 +1,14 @@
-import type { Metadata } from 'next'
+import { pageMetadata } from '@/lib/seo/metadata'
 import Link from 'next/link'
 import { TextPage } from '@/components/layout/TextPage'
 import { LEGAL_UPDATED, OPERATOR } from '@/lib/legal'
 import { SITE } from '@/lib/site'
 
-export const metadata: Metadata = {
+export const metadata = pageMetadata({
 	title: 'Условия использования',
 	description: 'Условия использования SkillQuiz: тесты для самопознания, не диагностика и не финансовая консультация. Материалы сайта и ответственность.',
-	alternates: { canonical: '/terms' }
-}
+	path: '/terms'
+})
 
 export default function TermsPage() {
 	return (

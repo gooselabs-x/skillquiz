@@ -62,6 +62,7 @@ export default defineIndexQuiz({
 	related: ['stress-level', 'anxiety-level', 'mental-resilience', 'aggression'],
 	disclaimer: 'psychology',
 	published: '2026-11-21',
+	updated: '2026-12-29',
 	indexLabel: 'Эмоциональная устойчивость',
 	scales: {
 		stress: {
