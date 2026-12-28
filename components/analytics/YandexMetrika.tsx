@@ -21,6 +21,7 @@ export default function YandexMetrika() {
 		const id = YANDEX_METRIKA_ID
 		const url = reportUrl(location.href)
 		if (previous.current === url) return
+		const referer = previous.current ?? reportUrl(document.referrer)
 
 		if (previous.current === null) {
 			// Очередь собирает переходы и цели до загрузки внешнего скрипта.
@@ -29,6 +30,9 @@ export default function YandexMetrika() {
 				queue.push(args)
 			}, { a: queue, l: Date.now() })
 			window.ym(id, 'init', {
+				// Даже с defer счётчик запрашивает настройки (nohit) с адресом страницы.
+				url,
+				referrer: referer,
 				defer: true,
 				ssr: true,
 				webvisor: true,
@@ -40,7 +44,7 @@ export default function YandexMetrika() {
 		}
 		window.ym?.(id, 'hit', url, {
 			title: document.title,
-			referer: previous.current ?? reportUrl(document.referrer)
+			referer
 		})
 		previous.current = url
 	}, [pathname])

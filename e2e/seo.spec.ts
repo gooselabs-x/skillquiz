@@ -31,7 +31,7 @@ test('SEO всех страниц в sitemap без JavaScript', async ({ reques
 	expect(descriptions.size).toBe(urls.length)
 })
 
-test('Метрика считает каждый переход один раз и не передаёт код результата в hit', async ({ page }) => {
+test('Метрика считает каждый переход один раз и не передаёт код результата при запуске и просмотре', async ({ page }) => {
 	test.skip(SITE_URL.includes('//preview.'))
 	await prepare(page)
 	await page.goto('/tests?utm_source=check')
@@ -41,6 +41,11 @@ test('Метрика считает каждый переход один раз 
 		(window.ym as unknown as { a: unknown[][] }).a.filter(row => row[1] === 'hit').map(row => row[2])
 	)
 	await expect.poll(hits).toEqual(['/tests?utm_source=check', '/tests/stress-level'].map(path => new URL(path, page.url()).href))
-	await page.goto('/tests/stress-level/result/a' + '2'.repeat(25))
-	await expect.poll(hits).toEqual([new URL('/tests/stress-level/result', page.url()).href])
+	const result = new URL('/tests/stress-level/result', page.url()).href
+	const referrer = new URL('/tests/temperament/result', page.url()).href
+	await page.goto(result + '/a' + '2'.repeat(25), { referer: referrer + '/a' + '3'.repeat(20) })
+	await expect.poll(hits).toEqual([result])
+	const calls = await page.evaluate(() => (window.ym as unknown as { a: unknown[][] }).a)
+	expect(calls.find(row => row[1] === 'init')?.[2]).toMatchObject({ defer: true, url: result, referrer })
+	expect(calls.find(row => row[1] === 'hit')?.[3]).toMatchObject({ referer: referrer })
 })
