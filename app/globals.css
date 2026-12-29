@@ -701,7 +701,7 @@ body[data-quiz-active] [data-quiz-extra] {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-	[data-catalog-hero] :is(p, picture) {
+	[data-catalog-hero][data-navigated] :is(p, picture) {
 		animation: catalog-in 240ms ease-out;
 	}
 }
