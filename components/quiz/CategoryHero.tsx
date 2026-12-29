@@ -1,5 +1,6 @@
 'use client'
 
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { usePathname } from 'next/navigation'
 import { Breadcrumbs } from '@/components/seo/Breadcrumbs'
 import { AnimatedSources } from '@/components/global/AnimatedSources'
@@ -21,6 +22,25 @@ type Section = NavigationItem & {
 
 export function CategoryHero({ sections }: { sections: Section[] }) {
 	const pathname = usePathname()
+	const [showMotion, setShowMotion] = useState(false)
+	useEffect(() => {
+		let frame = 0
+		function afterLoad() {
+			frame = requestAnimationFrame(() => setShowMotion(true))
+		}
+		if (document.readyState === 'complete') afterLoad()
+		else window.addEventListener('load', afterLoad, { once: true })
+		return () => {
+			window.removeEventListener('load', afterLoad)
+			cancelAnimationFrame(frame)
+		}
+	}, [])
+	const hero = useRef<HTMLElement>(null)
+	const initialPath = useRef(pathname)
+	useLayoutEffect(() => {
+		// The initial server-rendered description is the mobile LCP element.
+		if (pathname !== initialPath.current) hero.current?.setAttribute('data-navigated', '')
+	}, [pathname])
 	const current = sections.find(item => item.href === pathname) ?? sections[0]
 	const { category, heading, description } = current
 	const ui = category ? CATEGORY_UI[category] : null
@@ -36,6 +56,7 @@ export function CategoryHero({ sections }: { sections: Section[] }) {
 			<Breadcrumbs items={crumbs} />
 			<div className='container'>
 				<section
+					ref={hero}
 					data-catalog-hero
 					data-page-accent={category}
 					className='relative isolate overflow-hidden rounded-3xl border px-5 py-8 text-neutral-950 sm:px-10 sm:py-14 dark:bg-card dark:text-foreground'
@@ -62,6 +83,7 @@ export function CategoryHero({ sections }: { sections: Section[] }) {
 										: '-mt-8 self-start sm:-mt-14 lg:top-0 lg:mt-0 lg:h-full'
 								)}
 							>
+								{!showMotion && <source srcSet={`${figure}-still.webp`} />}
 								<AnimatedSources
 									small='(max-width: 63.999rem)'
 									still={`${figure}-still.webp`}

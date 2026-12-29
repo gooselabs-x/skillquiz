@@ -44,6 +44,7 @@ export function AnchorNavigation({ items }: { items: NavigationItem[] }) {
 							className={`${cell} h-auto w-full border-neutral-950 bg-white dark:border-transparent dark:bg-neutral-700`}
 						>
 							<Link
+								prefetch={false}
 								href={item.href}
 								scroll={false}
 								aria-current={item === current ? 'page' : undefined}

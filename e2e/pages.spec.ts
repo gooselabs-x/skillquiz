@@ -327,3 +327,17 @@ test('главная: при смене слов заголовок и кноп�
 	await expect(morph.getByText('привязанность', { exact: true })).toHaveCSS('opacity', '1')
 	expect(errors).toEqual([])
 })
+
+test('каталог показывает описание сразу без ожидания JavaScript', async ({ browser, baseURL }) => {
+	const page = await browser.newPage({ baseURL, javaScriptEnabled: false, reducedMotion: 'no-preference' })
+	try {
+		for (const url of ['/tests', `/tests/category/${CATEGORY_IDS[0]}`]) {
+			await page.goto(url)
+			const description = page.locator('[data-catalog-hero] p')
+			await expect(description).toHaveCSS('animation-name', 'none')
+			await expect(description).toHaveCSS('opacity', '1')
+		}
+	} finally {
+		await page.close()
+	}
+})
