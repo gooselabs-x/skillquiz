@@ -2,11 +2,10 @@
 
 import { useState } from 'react'
 import { Popover, PopoverTrigger, PopoverContent, PopoverClose } from '@/components/gooseui/popover'
-import { Check, Copy, Loader2, Share2, X } from 'lucide-react'
+import { Check, Copy, Download, Loader2, Share2, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/gooseui/button'
 import {
-	PdfIcon,
 	TelegramIcon,
 	VkIcon,
 	WhatsappIcon
@@ -118,7 +117,7 @@ export function ResultActions({ result, quizTitle, url, shareText }: Props) {
 					{pdfBusy ? (
 						<Loader2 className='size-5 animate-spin' />
 					) : (
-						<PdfIcon className='size-5' />
+						<Download className='size-5' aria-hidden='true' />
 					)}
 					Скачать PDF
 				</Button>

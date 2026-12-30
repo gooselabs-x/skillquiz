@@ -1,10 +1,15 @@
 import type { GaugeData, ScaleChartData } from '@/lib/quiz/blocks'
-import { gaugeColors } from '@/lib/quiz/gauge'
+import { gaugeStyles } from '@/lib/quiz/gauge'
 import { reviewAnchor } from '@/lib/quiz/result-navigation'
 import { cn } from '@/lib/utils'
 
 export function Gauge({ data }: { data: GaugeData }) {
-	const colors = gaugeColors(data.segments).map(rgb => `rgb(${rgb.join(' ')})`)
+	const fills = gaugeStyles(data.segments).map(({ color, striped }) => ({
+		backgroundColor: `rgb(${color.join(' ')})`,
+		backgroundImage: striped
+			? 'repeating-linear-gradient(135deg, transparent 0 .30rem, #121212 .30rem .36rem)'
+			: undefined
+	}))
 	return (
 		<div>
 			<div className='relative pt-9'>
@@ -14,8 +19,8 @@ export function Gauge({ data }: { data: GaugeData }) {
 				</div>
 				<div className='flex h-5 overflow-hidden rounded-full border bg-card' aria-hidden='true'>
 					{data.segments.map((s, i) => (
-						<div key={s.label} className='h-full border-r-card last:border-0 not-last:border-r-2'
-							style={{ width: `${s.to - s.from}%`, backgroundColor: colors[i] }} />
+						<div key={s.label} className='h-full border-r-[#121212] not-last:border-r'
+							style={{ width: `${s.to - s.from}%`, ...fills[i] }} />
 					))}
 				</div>
 				<div className='absolute top-[1.85rem] h-7 w-1.5 -translate-x-1/2 rounded-full bg-foreground ring-2 ring-card'
@@ -28,7 +33,7 @@ export function Gauge({ data }: { data: GaugeData }) {
 				{data.segments.map((s, i) => (
 					<li key={s.label} aria-current={s.active || undefined}
 						className={cn('flex items-center gap-2', s.active ? 'font-bold' : 'text-muted-foreground')}>
-						<span className='size-3 shrink-0 rounded-full' style={{ backgroundColor: colors[i] }} aria-hidden='true' />
+						<span className='size-3.5 shrink-0 rounded-full border border-[#121212]' style={fills[i]} aria-hidden='true' />
 						<span>{s.label}</span>
 						{data.scoreLabel && <span className='ml-auto shrink-0 text-xs tabular-nums'>от {s.from}%</span>}
 					</li>

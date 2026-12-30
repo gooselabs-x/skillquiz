@@ -5,9 +5,6 @@ export type Color = [number, number, number]
 export const ink: Color = [18, 18, 18]
 export const white: Color = [255, 255, 255]
 export const muted: Color = [85, 81, 74]
-export const green: Color = [24, 139, 91]
-export const red: Color = [203, 47, 53]
-export const orange: Color = [229, 105, 24]
 export const tint = (color: Color, strength: number) =>
 	color.map(c => Math.round(255 + (c - 255) * strength)) as Color
 
