@@ -7,7 +7,9 @@ import { ArrowLeft, ArrowRight, Check, Clock, ListChecks, Loader2, RotateCcw } f
 import { Button } from '@/components/gooseui/button'
 import { Progress as QuizProgress } from '@/components/gooseui/progress'
 import { CornerBadge } from '@/components/ui/corner-badge'
-import { FigureView } from './FigureView'
+import { QuizTimer } from './QuizTimer'
+import { elapsedSeconds, timerNote } from '@/lib/quiz/timing'
+import { QuestionTemplate } from './QuestionTemplate'
 import type { RunnerQuiz } from '@/lib/quiz/catalog'
 import { CATEGORY_UI } from '@/lib/quiz/category-ui'
 import { QUIZ_ICONS } from '@/lib/quiz/quiz-icons'
@@ -16,7 +18,6 @@ import { decodeAnswers, encodeAnswers } from '@/lib/quiz/codec'
 import { progressKey, readProgress, type Progress } from '@/lib/quiz/progress'
 import { reachGoal } from '@/lib/analytics/goals'
 import { questionsLabel, minutesLabel } from '@/lib/utils/pluralize'
-import { cn } from '@/lib/utils'
 
 type Phase = 'start' | 'question' | 'finishing'
 
@@ -36,7 +37,7 @@ export function QuizRunner({ quiz }: { quiz: RunnerQuiz }) {
 	const [resumed, setResumed] = useState(false)
 	const [pending, setPending] = useState<number | null>(null)
 	const { entries } = useHistory()
-	const startedAt = useRef<number>(Date.now())
+	const [startedAt, setStartedAt] = useState(0)
 	const rootRef = useRef<HTMLDivElement>(null)
 	const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
@@ -47,16 +48,16 @@ export function QuizRunner({ quiz }: { quiz: RunnerQuiz }) {
 			localStorage.removeItem(progressKey(quiz.slug))
 			window.history.replaceState(null, '', window.location.pathname)
 		}
-		const saved = restart ? null : readProgress(quiz.slug, total)
+		const saved = restart ? null : readProgress(quiz.slug, total, !!quiz.timing)
 		// Состояние из localStorage доступно только после монтирования
 		if (saved) {
 			setAnswers(saved.answers)
 			setIndex(saved.index)
-			startedAt.current = saved.startedAt
+			setStartedAt(saved.startedAt)
 			setPhase('question')
 			setResumed(true)
 		}
-	}, [quiz.slug, total])
+	}, [quiz.slug, quiz.timing, total])
 
 	// Пока идёт тест, справочный текст под ним прячем (см. globals.css)
 	useEffect(() => {
@@ -72,15 +73,15 @@ export function QuizRunner({ quiz }: { quiz: RunnerQuiz }) {
 	}, [])
 
 	const save = useCallback(
-		(nextAnswers: Array<number | null>, nextIndex: number) => {
+		(nextAnswers: Array<number | null>, nextIndex: number, startTime = startedAt) => {
 			try {
-				const p: Progress = { v: 1, answers: nextAnswers, index: nextIndex, startedAt: startedAt.current }
+				const p: Progress = { v: 1, answers: nextAnswers, index: nextIndex, startedAt: startTime }
 				localStorage.setItem(progressKey(quiz.slug), JSON.stringify(p))
 			} catch {
 				// приватный режим Safari: работаем без сохранения
 			}
 		},
-		[quiz.slug]
+		[quiz.slug, startedAt]
 	)
 
 	const scrollToTop = () => {
@@ -108,22 +109,23 @@ export function QuizRunner({ quiz }: { quiz: RunnerQuiz }) {
 	}, [index, phase])
 
 	const start = () => {
-		startedAt.current = Date.now()
+		const now = Date.now()
+		setStartedAt(now)
 		const empty = Array(total).fill(null)
 		setAnswers(empty)
 		setIndex(0)
 		setDirection('fwd')
 		setResumed(false)
 		setPhase('question')
-		save(empty, 0)
+		save(empty, 0, now)
 		reachGoal('test_start', { quiz: quiz.slug })
 	}
 
 	const finish = useCallback(
-		(final: number[]) => {
+		(final: number[], endedAt = Date.now()) => {
 			setPhase('finishing')
 			const code = encodeAnswers(final)
-			const durationSec = Math.round((Date.now() - startedAt.current) / 1000)
+			const durationSec = elapsedSeconds(startedAt, endedAt)
 			// Анонимная статистика для сравнения. Автотесты (webdriver) не пишем
 			if (!navigator.webdriver) {
 				fetch('/api/results', {
@@ -139,15 +141,16 @@ export function QuizRunner({ quiz }: { quiz: RunnerQuiz }) {
 			} catch {
 				// без сохранения
 			}
-			addResult(quiz.slug, code)
+			addResult(quiz.slug, code, quiz.timing ? durationSec : undefined)
 			router.push(`/tests/${quiz.slug}/result/${code}`)
 		},
-		[quiz.slug, router]
+		[quiz.slug, quiz.timing, router, startedAt]
 	)
 
 	const choose = useCallback(
 		(option: number) => {
 			if (pending !== null || phase !== 'question') return
+			const answeredAt = Date.now()
 			const next = answers.slice()
 			next[index] = option
 			setAnswers(next)
@@ -165,7 +168,7 @@ export function QuizRunner({ quiz }: { quiz: RunnerQuiz }) {
 						setIndex(firstEmpty)
 						return
 					}
-					finish(next as number[])
+					finish(next as number[], answeredAt)
 				} else {
 					setDirection('fwd')
 					setIndex(nextIndex)
@@ -178,13 +181,20 @@ export function QuizRunner({ quiz }: { quiz: RunnerQuiz }) {
 	const back = useCallback(() => {
 		if (pending !== null) return
 		if (index === 0) {
+			if (quiz.timing && answers.every(a => a === null)) {
+				try {
+					localStorage.removeItem(progressKey(quiz.slug))
+				} catch {
+					// Без доступа к хранилищу достаточно сбросить экран
+				}
+			}
 			setPhase('start')
 			return
 		}
 		setDirection('back')
 		setIndex(index - 1)
 		save(answers, index - 1)
-	}, [answers, index, pending, save])
+	}, [answers, index, pending, quiz.slug, quiz.timing, save])
 
 	const forward = () => {
 		if (answers[index] === null) return
@@ -261,7 +271,7 @@ export function QuizRunner({ quiz }: { quiz: RunnerQuiz }) {
 						</Button>
 					)}
 				</div>
-				<p className='mt-4 text-xs text-muted-foreground'>Бесплатно и без регистрации. Прогресс сохраняется, тест можно продолжить позже</p>
+				<p className='mt-4 text-xs text-muted-foreground'>{quiz.timing ? timerNote : 'Бесплатно и без регистрации. Прогресс сохраняется, тест можно продолжить позже'}</p>
 			</div>
 		)
 	}
@@ -289,6 +299,7 @@ export function QuizRunner({ quiz }: { quiz: RunnerQuiz }) {
 		<div ref={rootRef} className='rounded-3xl border border-border bg-card p-5 shadow-sm [overflow-anchor:none] sm:p-8 compact:px-4 compact:pt-3 compact:pb-1 short:pt-2 short:pb-0 tiny:px-3 tiny:pt-2 tiny:pb-0' data-testid='quiz-question'>
 			<div className='flex flex-wrap items-center justify-between gap-3 text-sm'>
 				<span className='min-w-0 flex-1 truncate font-semibold text-muted-foreground compact:hidden'>{quiz.title}</span>
+				{quiz.timing && <QuizTimer key={startedAt} startedAt={startedAt} />}
 				<span className='shrink-0 font-semibold tabular-nums compact:order-1' data-testid='quiz-counter'>
 					{index + 1} из {total}
 				</span>
@@ -298,82 +309,14 @@ export function QuizRunner({ quiz }: { quiz: RunnerQuiz }) {
 			{resumed && index > 0 && (
 				<p className='mt-4 rounded-xl border bg-primary/25 px-3 py-2 text-sm text-ink compact:mt-2 compact:py-1 compact:text-xs'>
 					Продолжаем<span className='compact:hidden'> с того места, где вы остановились</span>.{' '}
-					<button type='button' className='cursor-pointer font-semibold underline underline-offset-2' onClick={start}>
+					<Button type='button' variant='link' className='h-auto p-0 font-semibold text-ink underline underline-offset-2' onClick={start}>
 						Начать заново
-					</button>
+					</Button>
 				</p>
 			)}
 
-			<div key={index} className={cn('@container', direction === 'fwd' ? 'q-in-right' : 'q-in-left')}>
-				<h2 className='mt-6 text-xl leading-snug sm:text-2xl compact:mt-3 compact:text-lg compact:leading-tight short:mt-1.5 short:text-base short:leading-tight tiny:mt-2 tiny:text-base tiny:leading-tight' data-testid='quiz-question-text'>
-					{q.text}
-				</h2>
-				{/* Задание с рисунками: на широком экране ответы справа, чтобы всё было видно без прокрутки */}
-				<div className={cn(q.optionFigures && '@2xl:mt-3 @2xl:flex @2xl:items-center @2xl:justify-center @2xl:gap-6 @3xl:gap-10 short:mt-1 short:flex short:items-center short:justify-center short:gap-6')}>
-					{q.figure && (
-						<FigureView
-							figure={q.figure}
-							label={q.figure.type === 'matrix' ? 'Таблица 3 на 3, последняя клетка пустая' : 'Фигура-образец'}
-							className={cn(
-								'mx-auto mt-5 block shrink-0 rounded-2xl bg-white @2xl:mx-0 compact:mt-2.5 short:mx-0',
-								q.figure.type === 'matrix' ? 'w-full max-w-80 p-1 compact:max-w-[min(15rem,33svh)] short:max-w-[55svh]' : 'w-52 border compact:w-[min(10rem,26svh)] short:w-[45svh]'
-							)}
-						/>
-					)}
-					<div
-						className={q.optionFigures ? 'mx-auto mt-6 grid w-full max-w-md grid-cols-3 gap-3 @2xl:mx-0 @2xl:mt-5 compact:mt-2.5 compact:gap-2 short:mx-0' : 'mt-6 flex flex-col gap-3 compact:mt-2.5 compact:gap-1.5 short:grid short:grid-cols-2 tiny:mt-2 tiny:gap-1'}
-						role='radiogroup'
-						aria-label='Варианты ответа'
-					>
-						{q.options.map((option, i) => {
-							const isSelected = selected === i
-							return (
-								<button
-									key={option}
-									type='button'
-									role='radio'
-									aria-checked={isSelected}
-									onClick={() => choose(i)}
-									data-testid='quiz-option'
-									className={cn(
-										'group control-hover relative flex min-h-14 w-full cursor-pointer items-center rounded-[var(--radius)] border-2 text-left text-base leading-snug',
-										q.optionFigures ? 'flex-col gap-2 p-3 compact:p-1' : 'gap-3 px-4 py-3 sm:px-5 compact:min-h-11 compact:px-3 compact:py-1.5 compact:text-[0.9375rem] compact:leading-tight short:py-1 short:text-sm short:leading-tight tiny:py-1 tiny:text-sm tiny:leading-tight',
-										isSelected
-											? 'border-border bg-primary/25 font-medium'
-											: 'border-border'
-									)}
-								>
-									<span
-										aria-hidden='true'
-										className={cn(
-											'flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 text-xs font-bold transition-colors',
-											// Цифры нужны для клавиатуры. На телефоне вместо них галочка в углу: ответам больше места
-											isSelected ? 'compact:absolute compact:top-1 compact:right-1 compact:h-6 compact:w-6' : 'compact:hidden',
-											isSelected
-												? 'border-border bg-primary text-primary-foreground'
-												: 'border-border text-muted-foreground'
-										)}
-									>
-										{isSelected ? <Check className='h-4 w-4' /> : i + 1}
-									</span>
-									{q.optionFigures ? (
-										<FigureView
-											figure={q.optionFigures[i]}
-											label={option}
-											className={cn(
-												'-order-1 w-full rounded-lg bg-white',
-												// Матрица: ответ того же размера, что и её клетка
-												q.figure?.type === 'matrix' ? 'max-w-24 compact:max-w-[min(4.5rem,10svh)] short:max-w-[17svh]' : 'max-w-28 compact:max-w-[min(7rem,13svh)] short:max-w-[22svh]'
-											)}
-										/>
-									) : (
-										<span className='min-w-0 flex-1 break-words'>{option}</span>
-									)}
-								</button>
-							)
-						})}
-					</div>
-				</div>
+			<div key={index} className={direction === 'fwd' ? 'q-in-right' : 'q-in-left'}>
+				<QuestionTemplate question={q} selected={selected} onChoose={choose} />
 			</div>
 
 			<div className='mt-6 flex items-center justify-between gap-3 compact:mt-1 short:mt-0 tiny:mt-0'>
@@ -387,14 +330,15 @@ export function QuizRunner({ quiz }: { quiz: RunnerQuiz }) {
 						<ArrowRight className='ml-1.5 h-4 w-4' aria-hidden='true' />
 					</Button>
 				) : (
-					<button
+					<Button
 						type='button'
+						variant='ghost'
 						onClick={start}
-						className='inline-flex cursor-pointer items-center gap-1.5 text-sm text-ink hover:underline'
+						className='h-11 gap-1.5 text-sm text-ink hover:underline'
 					>
 						<RotateCcw className='h-3.5 w-3.5' aria-hidden='true' />
 						Сначала
-					</button>
+					</Button>
 				)}
 			</div>
 		</div>

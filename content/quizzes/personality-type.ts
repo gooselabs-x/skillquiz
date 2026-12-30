@@ -61,6 +61,8 @@ export default defineProfileQuiz({
 	disclaimer: 'psychology',
 	published: '2026-11-21',
 	updated: '2026-12-29',
+	exampleNote:
+		'Высокая добросовестность может проявляться в мелочах. Вспомните, как вы готовитесь к дедлайну, и сравните ответ с тем, [как вы планируете время](/tests/time-management).',
 	profileLabel: 'Ваш профиль личности',
 	profileSummary: 'Профиль по пяти чертам «Большой пятёрки».',
 	scales: {

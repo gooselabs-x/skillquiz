@@ -75,6 +75,8 @@ export default defineTypologyQuiz({
 	disclaimer: 'psychology',
 	published: '2026-11-21',
 	updated: '2026-12-29',
+	exampleNote:
+		'Сопоставьте часы бодрости со временем, когда вас обычно ждут рабочие задачи. Оценить, остаются ли силы на личные дела, поможет [тест на баланс работы и отдыха](/tests/work-life-balance).',
 	typeLabel: 'Ваш хронотип',
 	types: {
 		lark: {

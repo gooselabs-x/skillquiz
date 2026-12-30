@@ -83,6 +83,8 @@ export default defineTypologyQuiz({
 	disclaimer: 'psychology',
 	published: '2026-11-21',
 	updated: '2026-12-29',
+	exampleNote:
+		'Два человека могут одинаково быстро вспылить, а дальше один уступит, другой будет настаивать на своём. Эту разницу показывает [тест на поведение в конфликте](/tests/conflict-style).',
 	typeLabel: 'Ваш темперамент',
 	typesTitle: 'Четыре темперамента',
 	typesCompare: {

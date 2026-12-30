@@ -140,6 +140,7 @@ export default function HomePage() {
 									excerpt={p.excerpt}
 									date={p.date}
 									cover={p.coverImage}
+									coverAlt={p.coverAlt}
 									as='h3'
 									category={category && {
 										label: CATEGORIES[category].short,

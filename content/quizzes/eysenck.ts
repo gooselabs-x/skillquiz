@@ -89,6 +89,9 @@ export default defineTypologyQuiz({
 	],
 	disclaimer: 'psychology',
 	published: '2026-12-24',
+	updated: '2026-12-29',
+	exampleNote:
+		'Вспомните, как вы знакомитесь с коллегами и как отказываете им в просьбе. Умение начать разговор и умение обозначить границу можно сравнить в [тесте на стиль общения](/tests/communication-style).',
 	typeLabel: 'Ваша четверть круга Айзенка',
 	typesTitle: 'Четыре темперамента по Айзенку',
 	tieOrder: ['sanguine', 'choleric', 'melancholic', 'phlegmatic'],

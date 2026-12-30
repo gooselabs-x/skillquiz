@@ -1,13 +1,15 @@
 import { FigureView } from '@/components/quiz/FigureView'
 import type { Figure } from '@/lib/quiz/figures'
-import { AlertTriangle, CheckCircle2, CircleX, Info, Sparkles, Sprout, Target } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, CircleX, Info, Sparkles, Sprout, Target, Timer } from 'lucide-react'
 import type { BlockOf, ResultBlock } from '@/lib/quiz/blocks'
 import type { CategoryId } from '@/lib/quiz/categories'
+import { resultBlockId } from '@/lib/quiz/result-navigation'
 import { CATEGORY_UI } from '@/lib/quiz/category-ui'
 import { QUIZ_ICONS } from '@/lib/quiz/quiz-icons'
-import { CardPattern } from '@/components/ui/card-pattern'
-import { cn, formatDescription } from '@/lib/utils'
+import { cn } from '@/lib/utils'
 import { Bars, Gauge, Radar } from './charts'
+import { ScaleExplorer } from './ScaleExplorer'
+import { Timing } from './Timing'
 import { Comparison } from './Comparison'
 
 function Section({
@@ -40,25 +42,24 @@ function Hero({ data, category, slug }: { data: BlockOf<'hero'>['data']; categor
 	return (
 		<section
 			style={{ '--cat': ui.color } as React.CSSProperties}
-			className='relative overflow-hidden rounded-3xl border bg-(--cat) p-6 text-neutral-950 sm:p-9 dark:bg-card dark:text-foreground'
+			className='bg-(--cat) p-5 text-neutral-950 sm:p-8 dark:bg-card dark:text-foreground'
 			data-testid='result-hero'
 		>
-			<div aria-hidden='true' className='pointer-events-none absolute inset-0 opacity-[0.1]'>
-				<CardPattern variant={ui.pattern} uid='result-hero' />
+			<div className='flex items-center gap-3'>
+				<span className='grid size-10 shrink-0 place-items-center rounded-xl border border-neutral-950 bg-white text-neutral-950 dark:bg-(--cat)'>
+					<Icon className='size-5' aria-hidden='true' />
+				</span>
+				<p className='text-sm font-semibold tracking-wide uppercase'>{data.eyebrow}</p>
 			</div>
-			<span className='absolute top-6 right-6 grid h-14 w-14 place-items-center rounded-2xl border border-neutral-950 bg-white text-neutral-950 dark:bg-(--cat) [corner-shape:squircle] sm:top-8 sm:right-8'>
-				<Icon className='h-7 w-7' aria-hidden='true' />
-			</span>
-			<p className='relative pr-20 text-sm font-semibold tracking-wide uppercase'>{data.eyebrow}</p>
-			<div className='relative mt-3 flex flex-col gap-4 sm:flex-row sm:items-end sm:pr-20 sm:justify-between'>
-				<p className='font-heading text-3xl leading-tight font-bold sm:text-5xl dark:text-primary'>{data.title}</p>
+			<div className='mt-4 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2'>
+				<h1 className='min-w-0 text-3xl leading-tight text-balance [overflow-wrap:anywhere] sm:text-4xl lg:text-5xl dark:text-primary'>{data.title}</h1>
 				{data.value && (
-					<p className='shrink-0 font-heading text-4xl font-bold tabular-nums sm:text-5xl' data-testid='result-value'>
+					<p className='font-heading text-4xl font-bold tabular-nums sm:text-5xl' data-testid='result-value'>
 						{data.value}
 					</p>
 				)}
 			</div>
-			<p className='relative mt-4 max-w-2xl text-lg leading-relaxed'>{formatDescription(data.summary)}</p>
+			<p className='mt-3 max-w-2xl leading-relaxed sm:text-lg'>{data.summary}</p>
 		</section>
 	)
 }
@@ -90,44 +91,52 @@ function Strengths({ data }: { data: BlockOf<'strengths'>['data'] }) {
 	)
 }
 
-const AnswerFigure = ({ figure, label }: { figure: Figure; label: string }) => (
-	<FigureView figure={figure} label={label} className='mt-1.5 w-20 rounded-lg border bg-white' />
-)
+function ReviewAnswer({ figure, label, answer, correct }: {
+	figure?: Figure
+	label: string
+	answer: string
+	correct: boolean
+}) {
+	const Status = correct ? CheckCircle2 : CircleX
+	return (
+		<div className={cn('flex min-w-0 items-center gap-2 text-sm', figure && 'flex-col @sm:flex-row @sm:gap-3 only:@max-xl:flex-col')}>
+			{figure && <FigureView figure={figure} label={answer} className='w-16 shrink-0 rounded-lg border bg-white' />}
+			<div className={cn('min-w-0', figure && 'text-center @sm:text-left')}>
+				<span className='inline-flex items-center gap-1 align-middle'>
+					<Status className={cn('size-4 shrink-0', correct ? 'text-success' : 'text-destructive')} aria-hidden='true' />
+					<span className='sr-only'>{correct ? 'Верно. ' : 'Ошибка. '}</span>{label}
+				</span>{' '}
+				<span className={cn('font-semibold', figure && 'block')}>{answer}</span>
+			</div>
+		</div>
+	)
+}
 
 function AnswerReview({ data }: { data: BlockOf<'answerReview'>['data'] }) {
 	return (
-		<Section title={`Разбор ответов: ${data.correctCount} из ${data.total} верно`}>
-			<ol className='space-y-4'>
+		<Section title={`${data.topic?.label ?? 'Разбор ответов'}: ${data.correctCount} из ${data.total} верно`}>
+			<ol className='space-y-3'>
 				{data.items.map(item => (
-					<li key={item.n} className={cn('rounded-2xl border p-4', item.correct ? 'bg-success/5' : 'bg-destructive/5')}>
-						<p className='font-semibold leading-snug'>
-							{item.n}. {item.question}
-						</p>
-						{item.figure && (
-							<FigureView
-								figure={item.figure}
-								label='Рисунок к заданию'
-								className={cn('mt-3 rounded-xl bg-white', item.figure.type === 'matrix' ? 'w-44 p-1' : 'w-28 border')}
-							/>
-						)}
-						<p className='mt-2 flex gap-2 text-sm'>
-							{item.correct ? (
-								<CheckCircle2 className='h-4 w-4 shrink-0 text-success' aria-hidden='true' />
-							) : (
-								<CircleX className='h-4 w-4 shrink-0 text-destructive' aria-hidden='true' />
-							)}
-							<span>
-								Ваш ответ: <span className='font-medium'>{item.yourAnswer}</span>
-								{item.yourFigure && <AnswerFigure figure={item.yourFigure} label={item.yourAnswer} />}
-							</span>
-						</p>
-						{!item.correct && (
-							<p className='mt-2 pl-6 text-sm'>
-								Верно: <span className='font-medium'>{item.correctAnswer}</span>
-								{item.correctFigure && <AnswerFigure figure={item.correctFigure} label={item.correctAnswer} />}
+					<li key={item.n} className={cn('@container rounded-2xl border p-4', item.correct ? 'bg-success/5' : 'bg-destructive/5')}>
+						<div className={cn('grid min-w-0 gap-3', item.figure && '@xl:grid-cols-[auto_1fr] @xl:items-center @xl:gap-x-5',
+							item.figure && item.yourFigure && item.correct && '@min-[16rem]:@max-xl:grid-cols-[auto_1fr] @min-[16rem]:@max-xl:items-center')}>
+							<p className={cn('font-semibold leading-snug max-w-full @max-xl:col-span-full', item.figure && '@xl:col-start-2 @xl:self-end')}>
+								{item.n}. {item.question}
 							</p>
-						)}
-						<p className='mt-2 pl-6 text-sm leading-relaxed text-muted-foreground'>{item.explanation}</p>
+							{item.figure && (
+								<FigureView figure={item.figure} label='Рисунок к заданию'
+									className={cn('mx-auto rounded-xl bg-white @xl:col-start-1 @xl:row-start-1 @xl:row-span-2',
+										item.figure.type === 'matrix' ? 'w-40 p-1 @2xl:w-44' : 'w-28 border')} />
+							)}
+							<div className={cn('min-w-0 space-y-3 @xl:self-start',
+								item.figure && item.yourFigure && item.correct && '@min-[16rem]:@max-xl:contents @min-[16rem]:@max-xl:space-y-0')}>
+								<div className={cn('grid gap-2', item.yourFigure && !item.correct && 'grid-cols-2 @sm:gap-4')}>
+									<ReviewAnswer label='Ваш ответ:' answer={item.yourAnswer} figure={item.yourFigure} correct={item.correct} />
+									{!item.correct && <ReviewAnswer label='Верно:' answer={item.correctAnswer} figure={item.correctFigure} correct />}
+								</div>
+								<p className='col-span-full text-sm leading-relaxed text-muted-foreground'>{item.explanation}</p>
+							</div>
+						</div>
 					</li>
 				))}
 			</ol>
@@ -175,18 +184,22 @@ function Disclaimer({ data }: { data: BlockOf<'disclaimer'>['data'] }) {
 /** Один блок. switch исчерпывающий: новый тип блока без отрисовки не соберётся */
 export function ResultBlockView({
 	block,
-	quizCode,
 	category,
 	slug
 }: {
 	block: ResultBlock
-	quizCode: string
 	category: CategoryId
 	slug: string
 }) {
 	switch (block.type) {
 		case 'hero':
 			return <Hero data={block.data} category={category} slug={slug} />
+		case 'timing':
+			return (
+				<Section title={block.data.title} icon={<Timer className='size-5 text-ink' aria-hidden='true' />}>
+					<Timing />
+				</Section>
+			)
 		case 'gauge':
 			return (
 				<Section title={block.data.label}>
@@ -196,15 +209,13 @@ export function ResultBlockView({
 		case 'scaleChart':
 			return (
 				<Section title={block.data.title}>
-					{block.data.chart === 'radar' ? (
-						<>
-							<Radar items={block.data.items} />
-							<div className='mt-6'>
-								<Bars items={block.data.items} />
-							</div>
-						</>
+					{block.data.focusId ? (
+						<ScaleExplorer data={block.data} />
 					) : (
-						<Bars items={block.data.items} />
+						<div className='space-y-6'>
+							{block.data.chart !== 'bars' && <Radar items={block.data.items} />}
+							{block.data.chart !== 'radar' && <Bars items={block.data.items} />}
+						</div>
 					)}
 				</Section>
 			)
@@ -276,7 +287,7 @@ export function ResultBlockView({
 				</Section>
 			)
 		case 'comparison':
-			return <Comparison data={block.data} code={quizCode} />
+			return <Comparison data={block.data} />
 		case 'answerReview':
 			return <AnswerReview data={block.data} />
 		case 'breakdown':
@@ -303,20 +314,29 @@ export function ResultBlockView({
 
 export function ResultBlocks({
 	blocks,
-	code,
 	category,
-	slug
+	slug,
+	afterHero
 }: {
 	blocks: ResultBlock[]
-	code: string
 	category: CategoryId
 	slug: string
+	afterHero: React.ReactNode
 }) {
 	return (
 		<div className='space-y-4 sm:space-y-5' data-testid='result-blocks'>
 			{blocks.map((block, i) => (
-				<div key={`${block.type}-${i}`} data-block={block.type}>
-					<ResultBlockView block={block} quizCode={code} category={category} slug={slug} />
+				<div
+					key={`${block.type}-${i}`}
+					id={resultBlockId(block, i)}
+					data-block={block.type}
+					className={cn(
+						'scroll-mt-[calc(var(--chrome-h,4rem)+1rem)]',
+						block.type === 'hero' && 'overflow-hidden rounded-3xl border bg-card'
+					)}
+				>
+					<ResultBlockView block={block} category={category} slug={slug} />
+					{block.type === 'hero' && afterHero}
 				</div>
 			))}
 		</div>

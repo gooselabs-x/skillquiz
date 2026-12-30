@@ -84,6 +84,8 @@ export default defineIndexQuiz({
 	disclaimer: 'psychology',
 	published: '2026-12-24',
 	updated: '2026-12-29',
+	exampleNote:
+		'Если выделяется подозрительность, вспомните, в каких отношениях она появляется чаще. Ситуациям в паре посвящён [тест на ревность](/tests/jealousy).',
 	indexLabel: 'Тяжесть характера',
 	scales: {
 		callousness: {

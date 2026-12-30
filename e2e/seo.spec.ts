@@ -49,3 +49,30 @@ test('Метрика считает каждый переход один раз 
 	expect(calls.find(row => row[1] === 'init')?.[2]).toMatchObject({ defer: true, url: result, referrer })
 	expect(calls.find(row => row[1] === 'hit')?.[3]).toMatchObject({ referer: referrer })
 })
+
+test('из статьи к тесту и обратно по ссылкам в тексте без JavaScript', async ({ browser }) => {
+	const page = await browser.newPage({ javaScriptEnabled: false })
+	try {
+		const article = '/blog/kak-perestat-revnovat'
+		await page.goto(article)
+		await expect(page.locator('article [rel="author"]')).toHaveAttribute('href', '/about#editorial')
+		await expect(page.locator('article figure img')).toHaveAttribute('alt', /пришёл/)
+		await expect(page.locator('article table')).toBeVisible()
+		await page.locator('article a[href="/tests/jealousy"]').filter({ hasText: 'Пройти тест' }).click()
+		await expect(page).toHaveURL(/\/tests\/jealousy$/)
+		const example = page.locator('section[aria-labelledby="example"]')
+		await expect(example.locator('figure img')).toHaveAttribute('alt', /Подозрения/)
+		await expect(example.getByRole('heading')).toHaveText('Пример результата')
+		await expect(example).toContainText('вымышленным ответам')
+		const cover = example.locator('figure img')
+		await cover.evaluate((img: HTMLImageElement) => img.decode())
+		expect(await cover.evaluate(img => img.clientWidth / parseFloat(getComputedStyle(document.documentElement).fontSize))).toBeLessThanOrEqual(24)
+		await expect(example.locator('figure :is(a,button,input)')).toHaveCount(0)
+		await expect(example.locator('table tbody tr')).toHaveCount(6)
+		await expect(example.locator('a')).toHaveAttribute('href', '/tests/self-esteem')
+		await page.locator(`section[aria-labelledby="articles"] a[href="${article}"]`).click()
+		await expect(page).toHaveURL(new RegExp(article + '$'))
+	} finally {
+		await page.close()
+	}
+})

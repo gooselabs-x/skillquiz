@@ -53,7 +53,9 @@ export default defineLevelQuiz({
 	],
 	disclaimer: 'psychology',
 	published: '2026-11-21',
-	updated: '2026-12-22',
+	updated: '2026-12-29',
+	exampleNote:
+		'В компании знакомых вы можете говорить весь вечер, а на совещании предпочитать слушать. Как вы вступаете в разговор и отстаиваете своё мнение, покажет [тест на стиль общения](/tests/communication-style).',
 	scale: {
 		label: 'Интроверсия и экстраверсия',
 		lowLabel: 'Интроверсия',

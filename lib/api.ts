@@ -5,7 +5,7 @@ import type { Post } from './types/post'
 
 const postsDirectory = join(process.cwd(), '_posts')
 
-export const DEFAULT_AUTHOR = { name: 'Редакция SkillQuiz', picture: '/favicon-192x192.png' }
+export const DEFAULT_AUTHOR = { name: 'Редакция SkillQuiz', picture: '/favicon-192x192.png', url: '/about#editorial', type: 'Organization' as const }
 
 function readPost(file: string): Post {
 	return parsePost(file.replace(/\.md$/, ''), fs.readFileSync(join(postsDirectory, file), 'utf8'))
@@ -19,6 +19,9 @@ export function parsePost(slug: string, raw: string): Post {
 		slug,
 		title: String(data.title ?? ''),
 		coverImage: data.coverImage,
+		coverAlt: String(data.coverAlt ?? ''),
+		related: Array.isArray(data.related) ? data.related.map(String) : [],
+		moreTests: Array.isArray(data.moreTests) ? data.moreTests.map(String) : [],
 		excerpt: String(data.excerpt ?? ''),
 		date,
 		updated: updated ? String(updated) : undefined,

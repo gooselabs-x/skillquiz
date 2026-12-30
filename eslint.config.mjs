@@ -8,6 +8,7 @@ export default tseslint.config(
 	{
 		ignores: [
 			'**/.next/**',
+			'.cache/**',
 			'**/node_modules/**',
 			'out/**',
 			'coverage/**',

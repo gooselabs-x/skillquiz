@@ -53,6 +53,8 @@ export default defineIndexQuiz({
 	disclaimer: 'psychology',
 	published: '2026-11-21',
 	updated: '2026-12-29',
+	exampleNote:
+		'Сколько времени уходит на последние правки уже готовой работы? Сравните требования к качеству с тем, [как вы распределяете время](/tests/time-management).',
 	indexLabel: 'Уровень перфекционизма',
 	scales: {
 		self: {

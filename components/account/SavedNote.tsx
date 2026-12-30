@@ -1,19 +1,30 @@
 'use client'
 
 import Link from 'next/link'
-import { CircleCheck } from 'lucide-react'
+import { ArrowRight, CircleCheck } from 'lucide-react'
+import { Button } from '@/components/gooseui/button'
+import { reachGoal } from '@/lib/analytics/goals'
 import { useHistory } from '@/lib/account/history'
 
-/** Под результатом. Тому, кто открыл чужую ссылку, не показываем: в его истории этого прохождения нет */
+/** По ссылке можно пройти тест самому, не стирая начатое прохождение. */
 export function SavedNote({ quiz, code }: { quiz: string; code: string }) {
 	const saved = useHistory().entries.some(e => e.quiz === quiz && e.code === code)
-	if (!saved) return null
+	if (!saved) {
+		return (
+			<Button asChild variant='link' className='mt-1 h-11 p-0 font-semibold text-ink' data-no-print>
+				<Link href={`/tests/${quiz}`} data-testid='result-try' onClick={() => reachGoal('result_try', { quiz })}>
+					Пройти этот тест
+					<ArrowRight className='size-4' aria-hidden='true' />
+				</Link>
+			</Button>
+		)
+	}
 	return (
-		<p className='mt-5 flex items-center gap-2 text-sm text-muted-foreground' data-testid='result-saved' data-no-print>
+		<p className='mt-1 flex min-h-11 items-center gap-2 text-sm text-muted-foreground' data-testid='result-saved' data-no-print>
 			<CircleCheck className='size-4 shrink-0 text-success' aria-hidden='true' />
 			<span>
 				Результат сохранён в{' '}
-				<Link href='/account' className='font-semibold text-foreground underline underline-offset-2'>
+				<Link href='/account' className='cursor-pointer font-semibold text-foreground underline underline-offset-2'>
 					личном кабинете
 				</Link>
 			</span>

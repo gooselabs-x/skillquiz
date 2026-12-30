@@ -48,7 +48,9 @@ export default defineTypologyQuiz({
 	related: ['memory-type', 'career-orientation', 'creativity', 'decision-making'],
 	disclaimer: 'psychology',
 	published: '2026-11-21',
-	updated: '2026-12-22',
+	updated: '2026-12-29',
+	exampleNote:
+		'Попробуйте назначить две короткие тренировки на разное время суток. Выбрать часы для занятий поможет [тест на хронотип](/tests/chronotype).',
 	typeLabel: 'Ваш стиль обучения',
 	tieOrder: ['visual', 'reading', 'auditory', 'kinesthetic'],
 	types: {

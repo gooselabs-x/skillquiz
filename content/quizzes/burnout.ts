@@ -99,6 +99,8 @@ export default defineIndexQuiz({
 	disclaimer: 'psychology',
 	published: '2026-12-24',
 	updated: '2026-12-29',
+	exampleNote:
+		'Отметьте, какие занятия по-прежнему вызывают интерес. Разобраться, что вам важно в работе, поможет [тест на мотивацию](/tests/work-motivation).',
 	indexLabel: 'Уровень выгорания',
 	scales: {
 		detachment: {

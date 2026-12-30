@@ -14,6 +14,8 @@ const ACCOUNT = 'sq:account'
 const LEGACY = 'sq:last:'
 
 export interface LocalEntry extends HistoryEntry {
+	/** Личный замер остаётся на устройстве */
+	durationSec?: number
 	/** Уже лежит в кабинете на сервере */
 	synced?: boolean
 }
@@ -130,7 +132,8 @@ function inTurn<T>(job: () => Promise<T>): Promise<T> {
 function fromServer(rows: HistoryRow[], sent: HistoryEntry[], account: string): HistoryRow[] {
 	const known = new Set([...sent, ...rows].map(entryKey))
 	const added = unsynced().filter(e => !known.has(entryKey(e)))
-	const copy = rows.map(row => ({ ...plain(row), synced: true }))
+	const times = new Map(snapshot().entries.map(e => [entryKey(e), e.durationSec]))
+	const copy = rows.map(row => ({ ...plain(row), synced: true, durationSec: times.get(entryKey(row)) }))
 	write({ account, entries: [...added, ...copy] })
 	return rows
 }
@@ -169,9 +172,9 @@ export async function loadRows(): Promise<HistoryRow[]> {
 }
 
 /** Записывает прохождение. Не получилось отправить в кабинет: уйдёт, когда его откроют */
-export function addResult(quiz: string, code: string) {
+export function addResult(quiz: string, code: string, durationSec?: number) {
 	const { entries, account } = snapshot()
-	write({ account, entries: [{ quiz, code, at: Date.now() }, ...entries] })
+	write({ account, entries: [{ quiz, code, at: Date.now(), durationSec }, ...entries] })
 	if (account !== null) sync().catch(() => undefined)
 }
 

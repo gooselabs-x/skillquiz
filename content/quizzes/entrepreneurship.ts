@@ -78,6 +78,8 @@ export default defineIndexQuiz({
 	disclaimer: 'psychology',
 	published: '2026-11-21',
 	updated: '2026-12-29',
+	exampleNote:
+		'Представьте, что первый заказ оплатят через два месяца. Оценить, на какой срок хватит накоплений, поможет [калькулятор финансовой подушки](/tests/financial-cushion).',
 	indexLabel: 'Предпринимательский потенциал',
 	scales: {
 		risk: {

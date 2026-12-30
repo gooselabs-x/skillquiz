@@ -62,6 +62,8 @@ export default defineIndexQuiz({
 	disclaimer: 'psychology',
 	published: '2026-11-21',
 	updated: '2026-12-29',
+	exampleNote:
+		'Вспомните проект, которым вы гордитесь. Что в нём было особенно ценным для вас, можно уточнить в [тесте на мотивацию к работе](/tests/work-motivation).',
 	indexLabel: 'Свобода от синдрома самозванца',
 	scales: {
 		confidence: {

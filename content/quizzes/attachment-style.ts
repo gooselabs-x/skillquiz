@@ -61,6 +61,8 @@ export default defineTypologyQuiz({
 	disclaimer: 'psychology',
 	published: '2026-11-21',
 	updated: '2026-12-29',
+	exampleNote:
+		'Полезно вспомнить, как вы переживаете разлуку с партнёром и как ждёте важных новостей в других ситуациях. Для второго случая есть [тест на тревожность](/tests/anxiety-level).',
 	typeLabel: 'Ваш стиль привязанности',
 	typesTitle: 'Четыре типа привязанности',
 	tieOrder: ['secure', 'anxious', 'avoidant', 'disorganized'],

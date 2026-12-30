@@ -78,7 +78,9 @@ export default defineCalculatorQuiz({
 	related: ['financial-literacy', 'risk-profile', 'stress-level'],
 	disclaimer: 'finance',
 	published: '2026-11-21',
-	updated: '2026-12-22',
+	updated: '2026-12-29',
+	exampleNote:
+		'Если вы считаете запас перед сменой профессии, сопоставьте срок поиска работы со своими интересами. Наметить направления поможет [тест на профориентацию](/tests/career-orientation).',
 	metric: {
 		label: 'Финансовая подушка',
 		unit: 'мес.',

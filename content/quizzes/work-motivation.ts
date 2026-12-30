@@ -53,7 +53,9 @@ export default defineTypologyQuiz({
 	],
 	disclaimer: 'psychology',
 	published: '2026-11-21',
-	updated: '2026-12-22',
+	updated: '2026-12-29',
+	exampleNote:
+		'Если в работе особенно важна свобода, вспомните, как вы справляетесь с задачей без внешних сроков. Это можно разобрать в [тесте на прокрастинацию](/tests/procrastination).',
 	typeLabel: 'Ваш главный мотив',
 	tieOrder: [
 		'financial',

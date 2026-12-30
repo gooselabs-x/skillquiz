@@ -47,13 +47,15 @@ export default defineTypologyQuiz({
 	],
 	related: [
 		'learning-style',
-		'decision-making',
+		'iq',
 		'cognitive-biases',
 		'creativity'
 	],
 	disclaimer: 'psychology',
 	published: '2026-11-21',
-	updated: '2026-12-22',
+	updated: '2026-12-29',
+	exampleNote:
+		'Вспомните, сколько раз за последнюю лекцию вы отвлекались на сообщения. Отдельно оценить, как вы пользуетесь телефоном, можно в [тесте на цифровые привычки](/tests/digital-habits).',
 	typeLabel: 'Ваш тип памяти',
 	tieOrder: ['visual', 'auditory', 'kinesthetic', 'logical'],
 	types: {

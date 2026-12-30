@@ -1,11 +1,4 @@
-import { defineLevelQuiz, likertLevel } from '@/lib/quiz/define'
-
-const AGREE_4 = [
-	'Совсем не согласен',
-	'Скорее не согласен',
-	'Скорее согласен',
-	'Полностью согласен'
-] as const
+import { AGREE_4, defineLevelQuiz, likertLevel } from '@/lib/quiz/define'
 
 const q = (text: string) => likertLevel(text, { labels: AGREE_4 })
 /** Обратный вопрос: согласие говорит о более низкой самооценке */
@@ -59,7 +52,9 @@ export default defineLevelQuiz({
 	related: ['impostor-syndrome', 'perfectionism', 'anxiety-level', 'attachment-style'],
 	disclaimer: 'psychology',
 	published: '2026-11-21',
-	updated: '2026-12-22',
+	updated: '2026-12-29',
+	exampleNote:
+		'Вспомните, легко ли вам отказаться от неудобной просьбы. Чтобы разобрать сам разговор, пройдите [тест на стиль общения](/tests/communication-style).',
 	scale: {
 		label: 'Самооценка',
 		lowLabel: 'Низкая',

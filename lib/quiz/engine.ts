@@ -9,16 +9,18 @@
 
 import type {
 	AnswerReviewData,
+	BlockOf,
 	ComparisonData,
 	QuizResult,
 	ResultBlock
 } from './blocks'
-import { TEMPLATES } from './templates'
+import { assemble, type SlotBuilders } from './assemble'
+import { INDEX_GUIDE, TEMPLATES } from './templates'
 import type {
 	Answers,
 	AnyQuiz,
 	CalculatorQuiz,
-	ExtraList,
+	ScaleGuide,
 	IndexQuiz,
 	KnowledgeQuiz,
 	LevelQuiz,
@@ -214,7 +216,7 @@ export function scoreCalculator(quiz: CalculatorQuiz, answers: Answers) {
 }
 
 /* ------------------------------------------------------------------ */
-/* Метрики для сравнения и ориентировочное распределение                */
+/* Метрики для сравнения                                              */
 /* ------------------------------------------------------------------ */
 
 export type Metrics = QuizResult['metrics']
@@ -264,52 +266,6 @@ export function computeMetrics(quiz: AnyQuiz, answers: Answers): Metrics {
 	}
 }
 
-/** Детерминированный генератор: распределение одинаково на сервере и в браузере */
-function mulberry32(seed: number) {
-	let a = seed >>> 0
-	return () => {
-		a = (a + 0x6d2b79f5) >>> 0
-		let t = a
-		t = Math.imul(t ^ (t >>> 15), t | 1)
-		t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
-		return ((t ^ (t >>> 14)) >>> 0) / 4294967296
-	}
-}
-
-interface Baseline {
-	values: Record<string, number[]>
-	types: Record<string, number>
-	samples: number
-}
-
-const BASELINE_SAMPLES = 2000
-const baselineCache = new Map<string, Baseline>()
-
-/**
- * Ориентировочное распределение: как распределились бы метрики, если бы на
- * каждый вопрос отвечали случайно. Это не статистика людей, и на экране это
- * так и подписано; нужно, чтобы до 30 настоящих прохождений сравнение было
- * хотя бы осмысленным ориентиром, а не выдумкой.
- */
-export function getBaseline(quiz: AnyQuiz): Baseline {
-	const cached = baselineCache.get(quiz.slug)
-	if (cached) return cached
-	const rnd = mulberry32(quiz.slug.split('').reduce((h, c) => h * 31 + c.charCodeAt(0), 7))
-	const values: Record<string, number[]> = {}
-	const types: Record<string, number> = {}
-	for (let n = 0; n < BASELINE_SAMPLES; n++) {
-		const answers = quiz.questions.map(q => Math.floor(rnd() * q.options.length))
-		const m = computeMetrics(quiz, answers)
-		if (m.main !== null) (values.main ??= []).push(m.main)
-		for (const [k, v] of Object.entries(m.scales)) (values[k] ??= []).push(v)
-		if (m.type) types[m.type] = (types[m.type] ?? 0) + 1
-	}
-	for (const arr of Object.values(values)) arr.sort((a, b) => a - b)
-	const result = { values, types, samples: BASELINE_SAMPLES }
-	baselineCache.set(quiz.slug, result)
-	return result
-}
-
 /** Доля значений строго меньше данного (плюс половина равных), 0–100 */
 export function percentileOf(sorted: number[], value: number): number {
 	if (sorted.length === 0) return 50
@@ -325,28 +281,6 @@ export function percentileOf(sorted: number[], value: number): number {
 /* ------------------------------------------------------------------ */
 /* Сборка блоков                                                        */
 /* ------------------------------------------------------------------ */
-
-type SlotBuilders<Slot extends string> = Record<Slot, () => ResultBlock>
-
-function assemble<Slot extends string, K extends string>(
-	template: readonly Slot[],
-	builders: SlotBuilders<Slot>,
-	override: { omit?: string[]; add?: ExtraList<K, Slot>[] } | undefined,
-	key: K
-): ResultBlock[] {
-	const omit = new Set(override?.omit ?? [])
-	const blocks: ResultBlock[] = []
-	for (const slot of template) {
-		if (omit.has(slot)) continue
-		blocks.push(builders[slot]())
-		for (const extra of override?.add ?? []) {
-			if (extra.after === slot) {
-				blocks.push({ type: 'list', data: { title: extra.title, items: extra.items[key] } })
-			}
-		}
-	}
-	return blocks
-}
 
 function gaugeSegments(
 	ranges: Array<[string, OutcomeBand]>,
@@ -386,16 +320,8 @@ function comparisonBlock(
 	quiz: AnyQuiz,
 	metrics: Array<{ key: string; label: string; value: number }>,
 	type: { id: string; title: string } | null
-): ResultBlock {
-	const base = getBaseline(quiz)
-	const data: ComparisonData = {
-		quiz: quiz.slug,
-		kind: quiz.kind,
-		metrics,
-		type,
-		baseline: metrics.map(m => ({ key: m.key, percentile: percentileOf(base.values[m.key] ?? [], m.value) })),
-		baselineTypeShare: type ? round(((base.types[type.id] ?? 0) / base.samples) * 100) : null
-	}
+): BlockOf<'comparison'> {
+	const data: ComparisonData = { quiz: quiz.slug, kind: quiz.kind, metrics, type }
 	return { type: 'comparison', data }
 }
 
@@ -445,22 +371,72 @@ function buildLevel(quiz: LevelQuiz, answers: Answers): ResultBlock[] {
 			data: { kind: quiz.disclaimer, seekHelp: band.seekHelp === true }
 		})
 	}
-	return assemble(TEMPLATES.level, builders, quiz.template, s.bandId)
+	return assemble(quiz, builders, s.bandId)
+}
+
+function buildScaleGuide(quiz: IndexQuiz, guide: ScaleGuide<string>, scales: ScaleScore[]) {
+	const rows = scales.map(s => {
+		const def = quiz.scales[s.id]
+		const band = pickPercentBand(def.bands, s.percent)
+		const low = band.from === 0
+		const high = band.to === 100
+		return {
+			id: s.id,
+			label: def.label,
+			percent: round(s.percent),
+			level: band.label,
+			low,
+			high,
+			detail: {
+				text: band.text,
+				note: low ? def.strength : high ? def.growth : undefined,
+				tip: low ? undefined : def.tips[0]
+			}
+		}
+	})
+	const max = Math.max(...rows.map(item => item.percent))
+	const leaders = rows.filter(item => item.percent === max)
+	const priority = rows.find(item => item.id === guide.priority && item.high)
+	// При равенстве открываем первую шкалу, но не назначаем ей особую рекомендацию.
+	const focus = priority ?? leaders[0]
+	const suggest = priority || (leaders.length === 1 && !focus.low)
+	let summary: string
+	if (leaders.length === rows.length) {
+		summary = `По всем шкалам одинаковый результат — ${max}%. Ни одна сторона не выделяется.`
+	} else if (leaders.every(item => item.low)) {
+		summary = `По всем шкалам баллы низкие. Самый высокий результат — ${max}%.`
+	} else if (leaders.length === 1) {
+		summary = `Больше всего баллов по шкале «${leaders[0].label}» — ${max}%.`
+	} else if (leaders.length === 2) {
+		summary = `По шкалам «${leaders[0].label}» и «${leaders[1].label}» поровну — по ${max}%. Это ваши самые высокие баллы.`
+	} else {
+		summary = `Самый высокий балл у нескольких шкал сразу — по ${max}%.`
+	}
+	if (priority && priority.percent < max) {
+		summary += ` Обратите внимание и на шкалу «${priority.label}» — ${priority.percent}%.`
+	} else if (priority && leaders.length === 1) {
+		summary += ' Общий балл учитывает и остальные шкалы, поэтому он может быть заметно ниже.'
+	}
+	return {
+		items: rows.map(({ id, label, percent, level, detail }) => ({ id, label, percent, level, detail })),
+		focusId: focus.id,
+		summary,
+		action: suggest ? quiz.scales[focus.id].tips[1] : undefined
+	}
 }
 
 function buildIndex(quiz: IndexQuiz, answers: Answers): ResultBlock[] {
 	const s = scoreIndex(quiz, answers)
 	const band = s.band
-	const rows = scaleRows(s.scales, quiz.scales)
-	const { top, bottom } = strongWeak(s.scales, quiz.scales)
-	const builders: SlotBuilders<(typeof TEMPLATES.index)[number]> = {
+	const guide = quiz.template?.pattern === 'guide' ? buildScaleGuide(quiz, quiz.template, s.scales) : undefined
+	const common = {
 		hero: () => ({
 			type: 'hero',
 			data: {
 				eyebrow: quiz.indexLabel,
 				title: band.title,
 				value: `${round(s.overall)}%`,
-				summary: band.summary,
+				summary: guide?.summary ?? band.summary,
 				tone: band.tone
 			}
 		}),
@@ -475,16 +451,46 @@ function buildIndex(quiz: IndexQuiz, answers: Answers): ResultBlock[] {
 				highLabel: 'Выше'
 			}
 		}),
+		comparison: () =>
+			comparisonBlock(quiz, [{ key: 'main', label: quiz.indexLabel, value: round(s.overall) }], null),
+		disclaimer: () => ({
+			type: 'disclaimer',
+			data: { kind: quiz.disclaimer, seekHelp: band.seekHelp === true }
+		})
+	} satisfies SlotBuilders<'hero' | 'gauge' | 'comparison' | 'disclaimer'>
+	if (guide && quiz.template?.pattern === 'guide') {
+		const { title } = quiz.template
+		const builders: SlotBuilders<(typeof INDEX_GUIDE)[number]> = {
+			...common,
+			scaleChart: () => ({
+				type: 'scaleChart',
+				data: { title, focusId: guide.focusId, items: guide.items }
+			}),
+			description: () => ({
+				type: 'text',
+				data: { title: 'Как понимать общий балл', paragraphs: [band.summary, ...band.description] }
+			}),
+			recommendations: () => ({
+				type: 'recommendations',
+				data: {
+					title: 'Что можно попробовать',
+					items: guide.action ? [guide.action, ...band.recommendations] : band.recommendations
+				}
+			})
+		}
+		return assemble(quiz, builders, s.bandId)
+	}
+	const rows = scaleRows(s.scales, quiz.scales)
+	const { top, bottom } = strongWeak(s.scales, quiz.scales)
+	const builders: SlotBuilders<(typeof TEMPLATES.index)[number]> = {
+		...common,
 		scaleChart: () => ({
 			type: 'scaleChart',
 			data: {
 				title: 'Составляющие',
-				chart: rows.length >= 5 ? 'radar' : 'bars',
 				items: rows.map(({ id, label, percent, level }) => ({ id, label, percent, level }))
 			}
 		}),
-		comparison: () =>
-			comparisonBlock(quiz, [{ key: 'main', label: quiz.indexLabel, value: round(s.overall) }], null),
 		description: () => ({ type: 'text', data: { title: 'Что это значит', paragraphs: band.description } }),
 		scaleDetails: () => ({ type: 'scaleDetails', data: { title: 'Разбор по шкалам', items: rows } }),
 		strengths: () => ({
@@ -500,13 +506,9 @@ function buildIndex(quiz: IndexQuiz, answers: Answers): ResultBlock[] {
 				title: 'Что делать дальше',
 				items: uniq([...band.recommendations, ...bottom.flatMap(x => quiz.scales[x.id].tips)])
 			}
-		}),
-		disclaimer: () => ({
-			type: 'disclaimer',
-			data: { kind: quiz.disclaimer, seekHelp: band.seekHelp === true }
 		})
 	}
-	return assemble(TEMPLATES.index, builders, quiz.template, s.bandId)
+	return assemble(quiz, builders, s.bandId)
 }
 
 function buildProfile(quiz: ProfileQuiz, answers: Answers): ResultBlock[] {
@@ -531,7 +533,6 @@ function buildProfile(quiz: ProfileQuiz, answers: Answers): ResultBlock[] {
 			type: 'scaleChart',
 			data: {
 				title: 'Профиль по шкалам',
-				chart: rows.length >= 5 ? 'radar' : 'bars',
 				items: rows.map(({ id, label, percent, level }) => ({ id, label, percent, level }))
 			}
 		}),
@@ -555,7 +556,7 @@ function buildProfile(quiz: ProfileQuiz, answers: Answers): ResultBlock[] {
 		}),
 		disclaimer: () => ({ type: 'disclaimer', data: { kind: quiz.disclaimer, seekHelp: false } })
 	}
-	return assemble(TEMPLATES.profile, builders, quiz.template, top[0].id)
+	return assemble(quiz, builders, top[0].id)
 }
 
 function buildTypology(quiz: TypologyQuiz, answers: Answers): ResultBlock[] {
@@ -571,7 +572,6 @@ function buildTypology(quiz: TypologyQuiz, answers: Answers): ResultBlock[] {
 			type: 'scaleChart',
 			data: {
 				title: 'Как распределились ответы',
-				chart: 'bars',
 				items: s.ranked.map(r => ({
 					id: r.id,
 					label: quiz.types[r.id].title,
@@ -599,7 +599,7 @@ function buildTypology(quiz: TypologyQuiz, answers: Answers): ResultBlock[] {
 		}),
 		disclaimer: () => ({ type: 'disclaimer', data: { kind: quiz.disclaimer, seekHelp: type.seekHelp === true } })
 	}
-	return assemble(TEMPLATES.typology, builders, quiz.template, s.primary.id)
+	return assemble(quiz, builders, s.primary.id)
 }
 
 function buildKnowledge(quiz: KnowledgeQuiz, answers: Answers): ResultBlock[] {
@@ -631,6 +631,7 @@ function buildKnowledge(quiz: KnowledgeQuiz, answers: Answers): ResultBlock[] {
 		}))
 	}
 	const builders: SlotBuilders<(typeof TEMPLATES.knowledge)[number]> = {
+		timing: () => ({ type: 'timing', data: { title: 'Время прохождения' } }),
 		hero: () => ({
 			type: 'hero',
 			data: {
@@ -658,7 +659,6 @@ function buildKnowledge(quiz: KnowledgeQuiz, answers: Answers): ResultBlock[] {
 			type: 'scaleChart',
 			data: {
 				title: 'Результат по темам',
-				chart: 'bars',
 				items: s.topics.map(t => ({
 					id: t.id,
 					label: quiz.topics[t.id].label,
@@ -680,7 +680,7 @@ function buildKnowledge(quiz: KnowledgeQuiz, answers: Answers): ResultBlock[] {
 		}),
 		answerReview: () => ({ type: 'answerReview', data: review })
 	}
-	return assemble(TEMPLATES.knowledge, builders, quiz.template, s.bandId)
+	return assemble(quiz, builders, s.bandId)
 }
 
 function buildCalculator(quiz: CalculatorQuiz, answers: Answers): ResultBlock[] {
@@ -726,7 +726,7 @@ function buildCalculator(quiz: CalculatorQuiz, answers: Answers): ResultBlock[] 
 			data: { kind: quiz.disclaimer, seekHelp: band.seekHelp === true }
 		})
 	}
-	return assemble(TEMPLATES.calculator, builders, quiz.template, s.bandId)
+	return assemble(quiz, builders, s.bandId)
 }
 
 /* ------------------------------------------------------------------ */
@@ -754,7 +754,7 @@ export function buildResult(quiz: AnyQuiz, answers: Answers): QuizResult {
 			blocks = buildCalculator(quiz, answers)
 			break
 	}
-	return { quiz: quiz.slug, kind: quiz.kind, title: quiz.title, blocks, metrics: computeMetrics(quiz, answers) }
+	return { quiz: quiz.slug, category: quiz.category, kind: quiz.kind, title: quiz.title, blocks, metrics: computeMetrics(quiz, answers) }
 }
 
 /** Короткая сводка для OG-картинки и заголовка страницы результата */

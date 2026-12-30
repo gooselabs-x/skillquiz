@@ -12,7 +12,8 @@ export async function GET(request: NextRequest) {
 	const answers = quiz ? decodeAnswers(quiz, code) : null
 	if (!quiz || !answers) return NextResponse.json({ error: 'Неизвестный тест или код' }, { status: 400 })
 	try {
-		const stats = await getStats(quiz.slug, computeMetrics(quiz, answers))
+		const timedLength = quiz.kind === 'knowledge' && quiz.timing ? code.length : undefined
+		const stats = await getStats(quiz.slug, computeMetrics(quiz, answers), timedLength)
 		return NextResponse.json(stats, { headers: { 'Cache-Control': 'private, max-age=60' } })
 	} catch (error) {
 		if (!isDbUnavailableError(error)) console.error('stats: ошибка чтения', error)

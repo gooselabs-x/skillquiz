@@ -62,6 +62,9 @@ export default defineLevelQuiz({
 	],
 	disclaimer: 'finance',
 	published: '2026-11-21',
+	updated: '2026-12-29',
+	exampleNote:
+		'Вспомните решение о покупке, которое вы приняли после одного яркого отзыва. Похожие ситуации встречаются в [тесте на когнитивные искажения](/tests/cognitive-biases).',
 	scale: {
 		label: 'Готовность к риску',
 		lowLabel: 'Сохранить',

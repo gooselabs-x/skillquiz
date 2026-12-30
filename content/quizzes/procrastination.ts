@@ -61,6 +61,8 @@ export default defineIndexQuiz({
 	disclaimer: 'psychology',
 	published: '2026-11-21',
 	updated: '2026-12-29',
+	exampleNote:
+		'Если вы постоянно переносите дела после тяжёлого рабочего дня, вспомните, хватает ли вам сил на любимые занятия. Сравните ответы с [признаками выгорания](/tests/burnout).',
 	indexLabel: 'Устойчивость к прокрастинации',
 	scales: {
 		engagement: {

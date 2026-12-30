@@ -53,7 +53,9 @@ export default defineTypologyQuiz({
 	],
 	disclaimer: 'psychology',
 	published: '2026-11-21',
-	updated: '2026-12-22',
+	updated: '2026-12-29',
+	exampleNote:
+		'Вспомните последнее совещание, на котором пришлось выбирать между двумя предложениями. Как вы сравниваете варианты, показывает [тест на принятие решений](/tests/decision-making).',
 	typeLabel: 'Ваш стиль управления',
 	tieOrder: [
 		'autocratic',

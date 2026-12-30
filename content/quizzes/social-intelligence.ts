@@ -72,6 +72,8 @@ export default defineIndexQuiz({
 	disclaimer: 'psychology',
 	published: '2026-11-21',
 	updated: '2026-12-29',
+	exampleNote:
+		'Насколько легко вы замечаете, что собеседник сомневается? Проверить это на примере разговора с покупателем можно в [тесте на навыки продаж](/tests/sales-potential).',
 	indexLabel: 'Социальный интеллект',
 	scales: {
 		emotions: {

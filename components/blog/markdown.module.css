@@ -37,6 +37,7 @@
 }
 
 .markdown a {
+	cursor: pointer;
 	color: hsl(var(--ink));
 	text-decoration: underline;
 	text-underline-offset: 3px;
@@ -83,6 +84,22 @@
 	}
 }
 
+.markdown figure {
+	max-width: 34rem;
+	margin: 2rem auto;
+}
+.markdown figure img {
+	width: 100%;
+	height: auto;
+	border: 0.0625rem solid hsl(var(--border));
+	border-radius: 1rem;
+}
+.markdown figcaption {
+	font-size: 0.9375rem;
+	line-height: 1.5;
+	margin-top: 0.75rem;
+	color: hsl(var(--muted-foreground));
+}
 .markdown table {
 	width: 100%;
 	border-collapse: collapse;

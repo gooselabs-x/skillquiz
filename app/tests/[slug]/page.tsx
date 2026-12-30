@@ -16,9 +16,21 @@ import {
 	getRelatedCards,
 	toRunner
 } from '@/lib/quiz/catalog'
+import { CATEGORY_TEXTS } from '@/lib/quiz/category-texts'
 import { CATEGORIES } from '@/lib/quiz/categories'
 import { formatDescription } from '@/lib/utils'
-import { getAllPosts } from '@/lib/api'
+import { quizPosts } from '@/lib/seo/related'
+import { quizExample } from '@/lib/quiz/example'
+import { RichText } from '@/components/quiz/CatalogText'
+import Image from 'next/image'
+import {
+	Table,
+	TableHeader,
+	TableBody,
+	TableHead,
+	TableRow,
+	TableCell
+} from '@/components/gooseui/table'
 import { SITE } from '@/lib/site'
 
 type Props = { params: Promise<{ slug: string }> }
@@ -48,7 +60,15 @@ export default async function QuizPage({ params }: Props) {
 
 	const category = CATEGORIES[quiz.category]
 	const related = getRelatedCards(quiz)
-	const posts = getAllPosts().filter(p => p.tests.includes(quiz.slug))
+	const posts = quizPosts(quiz)
+	const example = quizExample(quiz)
+	const sections = [
+		...new Set([
+			quiz.category,
+			...related.map(q => q.category),
+			...CATEGORY_TEXTS[quiz.category].next.map(item => item.category)
+		])
+	]
 	const url = `${SITE.url}/tests/${quiz.slug}`
 
 	return (
@@ -71,8 +91,15 @@ export default async function QuizPage({ params }: Props) {
 						about: { '@type': 'Thing', name: category.title },
 						primaryImageOfPage: {
 							'@type': 'ImageObject',
-							url: `${url}/opengraph-image`
+							url: SITE.url + example.src,
+							description: example.alt,
+							width: example.width,
+							height: example.height
 						},
+						relatedLink: [
+							...related.map(q => SITE.url + '/tests/' + q.slug),
+							...posts.map(p => SITE.url + '/blog/' + p.slug)
+						],
 						timeRequired: `PT${quiz.minutes}M`
 					},
 					{
@@ -124,23 +151,77 @@ export default async function QuizPage({ params }: Props) {
 						</p>
 					</section>
 
-					{(quiz.kind === 'index' || quiz.kind === 'profile') && (
-						<section className='mt-10' aria-labelledby='scales'>
-							<h2 id='scales' className='text-2xl sm:text-3xl'>
-								Что означают шкалы на диаграмме
-							</h2>
-							<dl className='mt-5 space-y-4'>
-								{Object.entries(quiz.scales).map(([id, scale]) => (
-									<div key={id}>
-										<dt className='font-semibold'>{scale.label}</dt>
-										<dd className='mt-1 leading-relaxed text-muted-foreground'>
-											{scale.description}
-										</dd>
-									</div>
+					<section className='mt-10' aria-labelledby='example'>
+						<div className='mb-6 grid items-center gap-5 md:grid-cols-[minmax(0,1fr)_min(38%,24rem)] md:gap-8'>
+							<div>
+								<h2 id='example' className='scroll-mt-24 text-2xl sm:text-3xl'>
+									Пример результата
+								</h2>
+								<p className='mt-3 text-[1.0625rem] leading-relaxed'>
+									Расчёт по вымышленным ответам. {example.caption}
+								</p>
+								{quiz.exampleNote && (
+									<p className='mt-3 text-[1.0625rem] leading-relaxed'>
+										<RichText text={quiz.exampleNote} />
+									</p>
+								)}
+							</div>
+							<figure className='mx-auto w-full max-w-[24rem]'>
+								<Image
+									unoptimized
+									src={example.src}
+									width={example.width}
+									height={example.height}
+									alt={example.alt}
+									loading='lazy'
+									className='block h-auto w-full rounded-2xl'
+								/>
+							</figure>
+						</div>
+						<Table
+							aria-labelledby='example'
+							containerClassName='rounded-2xl border'
+							className='text-[0.9375rem] leading-snug max-sm:block max-sm:[&_thead]:block max-sm:[&_tbody]:block max-sm:[&_tr]:grid max-sm:[&_tr]:grid-cols-[minmax(0,1fr)_auto]'
+						>
+							<TableHeader>
+								<TableRow className='bg-muted'>
+									{example.headers.map(h => (
+										<TableHead
+											key={h}
+											scope='col'
+											className='p-3 font-semibold max-sm:last:sr-only'
+										>
+											{h}
+										</TableHead>
+									))}
+								</TableRow>
+							</TableHeader>
+							<TableBody>
+								{example.table.map(([label, value, text]) => (
+									<TableRow key={label}>
+										<TableHead
+											scope='row'
+											className='h-auto p-3 align-top font-semibold whitespace-normal sm:w-1/4'
+										>
+											{label}
+										</TableHead>
+										<TableCell className='p-3 align-top tabular-nums'>
+											{value}
+										</TableCell>
+										<TableCell className='p-3 align-top whitespace-normal max-sm:col-span-2 max-sm:pt-0 max-sm:text-muted-foreground'>
+											{(quiz.kind === 'knowledge' ||
+												quiz.kind === 'calculator') && (
+												<span aria-hidden='true' className='sm:hidden'>
+													{example.headers[2]} ·{' '}
+												</span>
+											)}
+											{text}
+										</TableCell>
+									</TableRow>
 								))}
-							</dl>
-						</section>
-					)}
+							</TableBody>
+						</Table>
+					</section>
 
 					{quiz.kind === 'typology' && (
 						<section className='mt-10' aria-labelledby='types'>
@@ -186,11 +267,13 @@ export default async function QuizPage({ params }: Props) {
 									<li key={p.slug}>
 										<Link
 											href={`/blog/${p.slug}`}
-											className='font-semibold text-ink underline decoration-primary decoration-[3px] underline-offset-4 hover:decoration-ink'
+											className='font-semibold text-ink underline decoration-primary decoration-[0.1875rem] cursor-pointer underline-offset-4 hover:decoration-ink'
 										>
 											{p.title}
 										</Link>
-										<p className='text-sm text-muted-foreground'>{formatDescription(p.excerpt)}</p>
+										<p className='text-sm text-muted-foreground'>
+											{formatDescription(p.excerpt)}
+										</p>
 									</li>
 								))}
 							</ul>
@@ -213,14 +296,22 @@ export default async function QuizPage({ params }: Props) {
 							<QuizCard key={r.slug} quiz={r} />
 						))}
 					</div>
-					<p className='mt-6'>
-						<Link
-							href={`/tests/category/${quiz.category}`}
-							className='font-semibold text-ink underline decoration-primary decoration-[3px] underline-offset-4 hover:decoration-ink'
-						>
-							Все тесты раздела «{category.title}»
-						</Link>
-					</p>
+					<nav
+						aria-label='Разделы похожих тестов'
+						className='mt-6 flex flex-wrap gap-5'
+					>
+						{sections.map(id => (
+							<Link
+								key={id}
+								href={`/tests/category/${id}`}
+								className='cursor-pointer font-semibold text-ink underline decoration-primary decoration-[0.1875rem] underline-offset-4 hover:decoration-ink'
+							>
+								{id === quiz.category
+									? `Все тесты раздела «${category.title}»`
+									: CATEGORIES[id].title}
+							</Link>
+						))}
+					</nav>
 				</section>
 			)}
 		</main>

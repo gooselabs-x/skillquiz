@@ -11,7 +11,7 @@
 
 import { z } from 'zod'
 import { CATEGORY_IDS, type CategoryId } from './categories'
-import { TEMPLATES } from './templates'
+import { INDEX_GUIDE, TEMPLATES } from './templates'
 
 const BAD_TEXT = /undefined|NaN|\[object Object\]|\bnull\b/
 
@@ -76,6 +76,7 @@ const meta = {
 	minutes: z.number().int().min(1).max(30),
 	learn: texts(3).max(6),
 	intro: texts(1),
+	exampleNote: text.optional(),
 	method: text,
 	faq: z.array(z.object({ q: text, a: text }).strict()).min(3),
 	related: z.array(slug).min(2),
@@ -83,16 +84,26 @@ const meta = {
 	updated: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional()
 }
 
-function templateSchema(omittable: [string, ...string[]], slots: readonly string[]) {
+const chartView = z.enum(['bars', 'radar', 'radar-bars'])
+const charts = z.array(z.object({
+	title: text,
+	view: chartView,
+	keys: z.array(id).min(2)
+}).strict()).min(1).optional()
+
+function templateSchema(omittable: [string, ...string[]], slots: readonly string[], fields: z.ZodRawShape = {}) {
+	const slot = z.enum(slots as [string, ...string[]])
 	return z
 		.object({
+			...fields,
+			order: z.array(slot).min(1).optional(),
 			omit: z.array(z.enum(omittable)).optional(),
 			add: z
 				.array(
 					z
 						.object({
 							title: text,
-							after: z.enum(slots as [string, ...string[]]),
+							after: slot,
 							items: z.record(id, texts(2))
 						})
 						.strict()
@@ -103,9 +114,57 @@ function templateSchema(omittable: [string, ...string[]], slots: readonly string
 		.optional()
 }
 
+const figureShape = z
+	.object({
+		kind: z.enum(['circle', 'square', 'triangle', 'diamond', 'cross', 'arrow', 'line']),
+		fill: z.union([z.literal(0), z.literal(1), z.literal(2)]),
+		size: z.number().positive(),
+		x: z.number(),
+		y: z.number(),
+		turn: z.number()
+	})
+	.strict()
+const coord = z.number().int()
+const figure = z.discriminatedUnion('type', [
+	z.object({
+		type: z.literal('image'),
+		src: z.string().regex(/^\/(?!\/)(?!.*\.\.\/)[^?#\\]+$/, 'ожидается локальный путь из public'),
+		alt: z.string().trim().min(1),
+		width: z.number().int().positive(),
+		height: z.number().int().positive()
+	}).strict(),
+	z.object({ type: z.literal('cell'), shapes: z.array(figureShape).min(1) }).strict(),
+	z.object({ type: z.literal('matrix'), cells: z.array(z.array(figureShape).min(1)).length(8) }).strict(),
+	z.object({ type: z.literal('flat'), cells: z.array(z.tuple([coord, coord])).min(2), turn: z.number() }).strict(),
+	z.object({ type: z.literal('cubes'), cubes: z.array(z.tuple([coord, coord, coord])).min(2) }).strict()
+])
+
+const questionFields = {
+	text,
+	promptLayout: z.enum(['text', 'image', 'image-text']).optional(),
+	answerLayout: z.enum(['chips', 'faces', 'list', 'image', 'image-text']).optional(),
+	figure: figure.optional(),
+	optionFigures: z.array(figure).optional()
+}
+
+function checkLayout(
+	q: { promptLayout?: string; answerLayout?: string; figure?: unknown; optionFigures?: unknown[]; options: unknown[] },
+	ctx: z.RefinementCtx
+) {
+	const issue = (field: string, message: string) => ctx.addIssue({ code: 'custom', path: [field], message })
+	if (q.promptLayout && (q.promptLayout !== 'text') !== Boolean(q.figure))
+		issue('promptLayout', 'шаблон вопроса не соответствует наличию рисунка')
+	if (q.answerLayout && ['image', 'image-text'].includes(q.answerLayout) !== Boolean(q.optionFigures))
+		issue('answerLayout', 'шаблон ответов не соответствует наличию рисунков')
+	if (q.optionFigures && q.optionFigures.length !== q.options.length)
+		issue('optionFigures', 'нужно по одному рисунку на вариант')
+	if (q.answerLayout === 'faces' && ![4, 5].includes(q.options.length))
+		issue('answerLayout', 'шкала с эмоциями рассчитана на 4 или 5 ответов')
+}
+
 const pointsQuestion = z
 	.object({
-		text,
+		...questionFields,
 		options: z
 			.array(
 				z
@@ -119,6 +178,7 @@ const pointsQuestion = z
 			.max(7)
 	})
 	.strict()
+	.superRefine(checkLayout)
 
 const levelQuiz = z
 	.object({
@@ -130,13 +190,14 @@ const levelQuiz = z
 			.array(
 				z
 					.object({
-						text,
+						...questionFields,
 						options: z
 							.array(z.object({ text, score: z.number().int().min(0).max(10) }).strict())
 							.min(2)
 							.max(7)
 					})
 					.strict()
+					.superRefine(checkLayout)
 			)
 			.min(5),
 		bands: z.record(id, levelBand),
@@ -153,7 +214,14 @@ const indexQuiz = z
 		scales: z.record(id, scaleDef),
 		questions: z.array(pointsQuestion).min(5),
 		bands: z.record(id, outcomeBand),
-		template: templateSchema(['comparison', 'gauge', 'scaleChart'], TEMPLATES.index)
+		template: z.union([
+			templateSchema(['comparison', 'gauge', 'scaleChart'], TEMPLATES.index, {
+				charts, pattern: z.literal('index').optional()
+			}),
+			templateSchema(['comparison', 'gauge'], INDEX_GUIDE, {
+				pattern: z.literal('guide'), title: text, priority: id
+			})
+		])
 	})
 	.strict()
 
@@ -166,7 +234,7 @@ const profileQuiz = z
 		profileSummary: text,
 		scales: z.record(id, scaleDef),
 		questions: z.array(pointsQuestion).min(5),
-		template: templateSchema(['comparison'], TEMPLATES.profile)
+		template: templateSchema(['comparison'], TEMPLATES.profile, { charts })
 	})
 	.strict()
 
@@ -200,53 +268,37 @@ const typologyQuiz = z
 		types: z.record(id, typeDef),
 		questions: z.array(pointsQuestion).min(5),
 		tieOrder: z.array(id).min(2),
-		template: templateSchema(['comparison', 'typeChart'], TEMPLATES.typology)
+		template: templateSchema(['comparison', 'typeChart'], TEMPLATES.typology, { charts })
 	})
 	.strict()
 
 /** Вариант ответа: в рядах это бывает одна буква или цифра */
 const answer = z.string().trim().min(1)
 
-const figureShape = z
-	.object({
-		kind: z.enum(['circle', 'square', 'triangle', 'diamond', 'cross', 'arrow', 'line']),
-		fill: z.union([z.literal(0), z.literal(1), z.literal(2)]),
-		size: z.number().positive(),
-		x: z.number(),
-		y: z.number(),
-		turn: z.number()
-	})
-	.strict()
-const coord = z.number().int()
-const figure = z.discriminatedUnion('type', [
-	z.object({ type: z.literal('cell'), shapes: z.array(figureShape).min(1) }).strict(),
-	z.object({ type: z.literal('matrix'), cells: z.array(z.array(figureShape).min(1)).length(8) }).strict(),
-	z.object({ type: z.literal('flat'), cells: z.array(z.tuple([coord, coord])).min(2), turn: z.number() }).strict(),
-	z.object({ type: z.literal('cubes'), cubes: z.array(z.tuple([coord, coord, coord])).min(2) }).strict()
-])
-
 const knowledgeQuiz = z
 	.object({
 		...meta,
 		kind: z.literal('knowledge'),
+		timing: z.literal('iq').optional(),
 		topics: z.record(id, z.object({ label: text, strength: text, growth: text }).strict()),
 		questions: z
 			.array(
 				z
 					.object({
-						text,
+						...questionFields,
 						options: z.array(answer).min(2).max(6),
 						correct: z.number().int().min(0),
 						explanation: text,
-						topic: id,
-						figure: figure.optional(),
-						optionFigures: z.array(figure).optional()
+						topic: id
 					})
 					.strict()
+					.superRefine(checkLayout)
 			)
 			.min(5),
 		bands: z.record(id, outcomeBand),
-		template: templateSchema(['comparison', 'topics'], TEMPLATES.knowledge)
+		template: templateSchema(['comparison', 'topics'], TEMPLATES.knowledge, {
+			charts, pattern: z.enum(['knowledge', 'byTopic']).optional()
+		})
 	})
 	.strict()
 
@@ -271,11 +323,12 @@ const calculatorQuiz = z
 			.array(
 				z
 					.object({
-						text,
+						...questionFields,
 						variable: id,
 						options: z.array(z.object({ text, value: finite }).strict()).min(2).max(7)
 					})
 					.strict()
+					.superRefine(checkLayout)
 			)
 			.min(3),
 		breakdown: z.array(z.object({ label: text, unit: z.string(), compute: fn }).strict()).min(1),
@@ -320,8 +373,14 @@ const scaleItem = { id, label: text, percent, level: text }
 const scaleChartData = z
 	.object({
 		title: text,
-		chart: z.enum(['bars', 'radar']),
-		items: z.array(z.object({ ...scaleItem, level: text.optional() }).strict()).min(2)
+		chart: chartView,
+		focusId: id.optional(),
+		items: z.array(z.object({
+			...scaleItem,
+			reviewId: id.optional(),
+			level: text.optional(),
+			detail: z.object({ text, note: text.optional(), tip: text.optional() }).strict().optional()
+		}).strict()).min(2)
 	})
 	.strict()
 
@@ -339,17 +398,14 @@ const comparisonData = z
 		quiz: slug,
 		kind: z.enum(['level', 'index', 'profile', 'typology', 'knowledge', 'calculator']),
 		metrics: z.array(z.object({ key: id, label: text, value: finite }).strict()),
-		type: z.object({ id, title: text }).strict().nullable(),
-		baseline: z.array(z.object({ key: id, percentile: percent }).strict()),
-		baselineTypeShare: percent.nullable()
+		type: z.object({ id, title: text }).strict().nullable()
 	})
 	.strict()
 	.refine(d => d.metrics.length > 0 || d.type !== null, 'сравнивать нечего')
-	.refine(d => d.baseline.length === d.metrics.length, 'нет ориентира для метрики')
-	.refine(d => (d.type === null) === (d.baselineTypeShare === null), 'тип без ориентира')
 
 const answerReviewData = z
 	.object({
+		topic: z.object({ id, label: text }).strict().optional(),
 		correctCount: z.number().int().min(0),
 		total: z.number().int().min(1),
 		items: z
@@ -379,6 +435,7 @@ const breakdownData = z
 const disclaimerData = z.object({ kind: disclaimer, seekHelp: z.boolean() }).strict()
 
 export const blockSchema = z.discriminatedUnion('type', [
+	z.object({ type: z.literal('timing'), data: z.object({ title: z.string() }).strict() }).strict(),
 	z.object({ type: z.literal('hero'), data: heroData }).strict(),
 	z.object({ type: z.literal('gauge'), data: gaugeData }).strict(),
 	z.object({ type: z.literal('scaleChart'), data: scaleChartData }).strict(),

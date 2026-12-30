@@ -21,11 +21,12 @@ export const metadata = pageMetadata({
 
 export default function BlogPage() {
 	const posts = getAllPosts().map(
-		({ slug, title, excerpt, coverImage, date, content, tests }) => ({
+		({ slug, title, excerpt, coverImage, coverAlt, date, content, tests }) => ({
 			slug,
 			title,
 			excerpt,
 			coverImage,
+			coverAlt,
 			date,
 			minutes: readingMinutes(content),
 			category: getQuiz(tests[0] ?? '')?.category

@@ -50,7 +50,9 @@ export default defineLevelQuiz({
 	related: ['stress-level', 'emotional-stability', 'mental-resilience', 'self-esteem'],
 	disclaimer: 'psychology',
 	published: '2026-11-21',
-	updated: '2026-12-22',
+	updated: '2026-12-29',
+	exampleNote:
+		'Если вы часто тревожитесь, когда близкий человек долго не отвечает, отдельно разберите [свой тип привязанности](/tests/attachment-style). Вопросы там касаются именно отношений.',
 	scale: {
 		label: 'Уровень тревожности',
 		lowLabel: 'Спокойствие',

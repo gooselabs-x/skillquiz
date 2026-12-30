@@ -61,7 +61,9 @@ export default defineTypologyQuiz({
 	],
 	disclaimer: 'psychology',
 	published: '2026-11-21',
-	updated: '2026-12-22',
+	updated: '2026-12-29',
+	exampleNote:
+		'Если вы постоянно проверяете рабочую почту по вечерам, посмотрите, [где проходит граница между работой и отдыхом](/tests/work-life-balance).',
 	typeLabel: 'Ваша цифровая персона',
 	types: {
 		minimalist: {

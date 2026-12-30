@@ -1,6 +1,7 @@
 import type { MetadataRoute } from 'next'
 import { getAllPosts } from '@/lib/api'
 import { getAllQuizzes, getCategoriesWithCounts } from '@/lib/quiz/catalog'
+import markdownToHtml from '@/lib/helpers/markdownToHtml'
 import { SITE } from '@/lib/site'
 
 /**
@@ -35,6 +36,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
 		...quizzes.map(q => ({
 			url: url(`/tests/${q.slug}`),
 			lastModified: quizDate(q),
+			images: [url(`/images/tests/${q.slug}.webp`)],
 			changeFrequency: 'monthly' as const,
 			priority: 0.8
 		})),
@@ -42,6 +44,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
 		...posts.map(p => ({
 			url: url(`/blog/${p.slug}`),
 			lastModified: p.updated ?? p.date,
+			images: [p.coverImage, ...markdownToHtml(p.content).images.map(i => i.url)].filter((v):v is string=>!!v).map(url),
 			changeFrequency: 'monthly' as const,
 			priority: 0.6
 		})),

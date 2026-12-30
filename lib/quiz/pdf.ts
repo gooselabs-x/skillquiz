@@ -1,317 +1,207 @@
-/**
- * PDF результата. Строится из тех же блоков (result.blocks), что и экран:
- * исчерпывающий switch по типу блока, поэтому новый блок без отрисовки в PDF
- * не соберётся. Работает и в браузере (кнопка «Скачать PDF»), и в Node
- * (юнит-тест проверяет размер и кириллицу в тексте файла).
- *
- * Шрифт Inter встроен (подмножество латиница + кириллица, public/fonts/pdf),
- * иначе jsPDF рисует русские буквы квадратиками.
- */
-
-import { jsPDF } from 'jspdf'
-import type { QuizResult, ResultBlock } from './blocks'
+/** Раскладка PDF в миллиметрах, кегли в пунктах. Текст и диаграммы остаются векторными. */
+import { studies, studyNote, timerNote, timingSummary } from './timing'
+import { comparisonSummary } from './comparison'
+import type { jsPDF } from 'jspdf'
+import type { AnswerReviewData, QuizResult, ResultBlock } from './blocks'
 import type { StatsResponse } from './stats-types'
-import type { Tone } from './types'
+import type { PdfArtwork } from './pdf-art'
+import { CATEGORY_UI } from './category-ui'
+import { charts } from './pdf-charts'
+import {
+	clean, green, ink, INNER, layout, muted, orange, PAD, red, stack, tint, white,
+	type Color, type PdfFonts, type Piece, type Section
+} from './pdf-layout'
 
-export interface PdfFonts {
-	/** TTF в base64 */
-	regular: string
-	semibold: string
-	bold: string
-}
+export type { PdfFonts } from './pdf-layout'
 
 export interface PdfOptions {
 	quizTitle: string
 	url: string
 	date: Date
-	/** Знак для шапки: PNG в base64 */
 	logo: string
 	fonts: PdfFonts
+	art: PdfArtwork
 	stats?: StatsResponse | null
-}
-
-type RGB = [number, number, number]
-
-const C = {
-	text: [17, 17, 17] as RGB,
-	muted: [88, 82, 70] as RGB,
-	line: [225, 218, 200] as RGB,
-	soft: [248, 243, 228] as RGB,
-	brand: [255, 190, 0] as RGB
-}
-
-const TONE: Record<Tone, RGB> = {
-	good: [22, 150, 90],
-	neutral: C.text,
-	warn: [217, 140, 10],
-	alert: [220, 50, 50]
-}
-
-const PAGE_W = 210
-const PAGE_H = 297
-const M = 16
-const W = PAGE_W - M * 2
-
-/** Убираем символы, которых нет в подмножестве шрифта (эмодзи и т.п.) */
-function clean(s: string): string {
-	return s
-		.replace(/[\u{1F000}-\u{1FFFF}\u{2600}-\u{27BF}️]/gu, '')
-		.replace(/[^ -~ -ÿЀ-џ‐-›₽№™←-↓−≈≠≤≥ \n]/g, '')
-		.trim()
+	durationSec?: number
 }
 
 export function buildResultPdf(result: QuizResult, opts: PdfOptions): jsPDF {
-	const doc = new jsPDF({ unit: 'mm', format: 'a4', compress: true })
-	doc.addFileToVFS('Inter-Regular.ttf', opts.fonts.regular)
-	doc.addFont('Inter-Regular.ttf', 'Inter', 'normal')
-	doc.addFileToVFS('Inter-SemiBold.ttf', opts.fonts.semibold)
-	doc.addFont('Inter-SemiBold.ttf', 'Inter', 'semibold')
-	doc.addFileToVFS('Inter-Bold.ttf', opts.fonts.bold)
-	doc.addFont('Inter-Bold.ttf', 'Inter', 'bold')
+	const l = layout(opts.fonts, opts.art)
+	const { doc, text, width, font, image, box, card } = l
+	const color = CATEGORY_UI[result.category].color
+	const accent = [1, 3, 5].map(i => parseInt(color.slice(i, i + 2), 16)) as Color
+	const { gauge, radar, bar } = charts(l, accent)
 	doc.setProperties({ title: `${opts.quizTitle}: результат`, creator: 'SkillQuiz', subject: opts.url })
 
-	let y = M
-
-	const font = (style: 'normal' | 'semibold' | 'bold', size: number, color: RGB = C.text) => {
-		doc.setFont('Inter', style)
-		doc.setFontSize(size)
-		doc.setTextColor(...color)
+	function row(label: string, value: string, size = 10.5, style: 'heading' | 'semibold' = 'semibold'): Piece {
+		const vw = width(value, size, style)
+		const below = vw > INNER * 0.47
+		const title = text(label, below ? INNER : INNER - vw - 5, size, style)
+		const rhs = text(value, Math.min(vw + 1, INNER), size, style)
+		if (below) return stack([title, rhs], 1)
+		return { h: Math.max(title.h, rhs.h), draw(x, y) {
+			title.draw(x, y)
+			rhs.draw(x + INNER - vw, y)
+		} }
 	}
-	const lineH = (size: number) => size * 0.3528 * 1.38
 
-	const ensure = (h: number) => {
-		if (y + h > PAGE_H - M - 8) {
-			doc.addPage()
-			y = M
+	function bullet(label: string, mark: number | 'plus' | 'target' | 'dot', w = INNER): Piece {
+		const pad = mark === 'dot' ? 5 : 8
+		const body = text(label, w - pad, w < INNER ? 9.5 : 10.5)
+		return { h: Math.max(6, body.h), draw(x, y) {
+			if (typeof mark === 'number') {
+				box(x, y, 5.7, 5.7, accent, 2.85, 0.35)
+				font(8, 'semibold')
+				doc.text(String(mark), x + 2.85, y + 3.8, { align: 'center' })
+			} else if (mark === 'dot') doc.setFillColor(...ink).circle(x + 1.3, y + 2.5, 0.78, 'F')
+			else image(mark, x, y, 4.7)
+			body.draw(x + pad, y)
+		} }
+	}
+
+	function review(item: AnswerReviewData['items'][number]): Piece {
+		const side = item.figure ? item.figure.type === 'matrix' ? 41 : 30 : 0
+		const offset = side ? side + 5 : 0
+		const w = INNER - 8 - offset
+		const visual = Boolean(item.yourFigure || item.correctFigure)
+		const half = visual && !item.correct
+		const answer = (own: boolean): Piece => {
+			const key = own ? 'yourFigure' : 'correctFigure'
+			const hasImage = Boolean(item[key])
+			const label = own ? 'Ваш ответ' : 'Верно'
+			const value = own ? item.yourAnswer : item.correctAnswer
+			const fg = own && !item.correct ? red : green
+			const col = half ? w / 2 - 2 : w
+			const body = hasImage
+				? stack([text(label, col - 19, 9, 'semibold', fg), text(value, col - 19, 9.5, 'semibold')], 0.5)
+				: text(`${label}: ${value}${own ? item.correct ? ' (верно)' : ' (неверно)' : ''}`, col, 9.5, 'semibold', fg)
+			const h = Math.max(body.h, hasImage ? 16 : 0)
+			return { h, draw(x, y) {
+				if (hasImage) {
+					box(x, y, 16, 16, white, 2.5, 0.36)
+					image(item.n + key, x + 0.8, y + 0.8, 14.4)
+				}
+				body.draw(x + (hasImage ? 19 : 0), y + (h - body.h) / 2)
+			} }
 		}
-	}
-
-	/** Абзац с переносами. Возвращает высоту */
-	const para = (text: string, size = 10.5, color: RGB = C.text, style: 'normal' | 'semibold' | 'bold' = 'normal', x = M, width = W) => {
-		font(style, size, color)
-		const lines = doc.splitTextToSize(clean(text), width) as string[]
-		const lh = lineH(size)
-		for (const line of lines) {
-			ensure(lh)
-			doc.text(line, x, y + lh * 0.75)
-			y += lh
-		}
-	}
-
-	const heading = (text: string) => {
-		ensure(16)
-		y += 5
-		para(text, 13.5, C.text, 'bold')
-		y += 1.5
-	}
-
-	const bullets = (items: string[], marker: (i: number) => string = () => '•', color: RGB = C.text) => {
-		for (const [i, item] of items.entries()) {
-			font('normal', 10.5)
-			const lines = doc.splitTextToSize(clean(item), W - 7) as string[]
-			const lh = lineH(10.5)
-			ensure(lh * Math.min(lines.length, 2))
-			font('bold', 10.5, color)
-			doc.text(marker(i), M, y + lh * 0.75)
-			font('normal', 10.5)
-			for (const line of lines) {
-				ensure(lh)
-				doc.text(line, M + 7, y + lh * 0.75)
-				y += lh
+		const own = answer(true)
+		const correct = item.correct ? null : answer(false)
+		const answers = !correct ? own : !half ? stack([own, correct], 1) : {
+			h: Math.max(own.h, correct.h),
+			draw(x: number, y: number) {
+				own.draw(x, y)
+				correct.draw(x + w / 2 + 2, y)
 			}
-			y += 1.2
 		}
+		const body = stack([text(`${item.n}. ${item.question}`, w, 10.5, 'semibold'), answers, text(item.explanation, w, 9.5, 'regular', muted)], 2.4)
+		const h = Math.max(side, body.h) + 8
+		return { h, draw(x, y) {
+			box(x, y, INNER, h, tint(item.correct ? green : red, 0.055), 3.5, 0.32)
+			if (item.figure) image(item.n + 'figure', x + 4, y + (h - side) / 2, side)
+			body.draw(x + 4 + offset, y + (h - body.h) / 2)
+		} }
 	}
 
-	const bar = (percent: number, color: RGB = C.brand, h = 3.2) => {
-		ensure(h + 2)
-		doc.setFillColor(...C.soft)
-		doc.roundedRect(M, y, W, h, h / 2, h / 2, 'F')
-		doc.setFillColor(...color)
-		doc.roundedRect(M, y, Math.max(h, (W * percent) / 100), h, h / 2, h / 2, 'F')
-		y += h + 2
-	}
-
-	// Шапка: знак, название, дата
-	doc.addImage(opts.logo, 'PNG', M, y, 11, 11)
-	font('bold', 15)
-	doc.text('Skill', M + 14, y + 7.6)
-	const skillW = doc.getTextWidth('Skill')
-	font('bold', 15)
-	doc.text('Quiz', M + 14 + skillW, y + 7.6)
-	font('normal', 9, C.muted)
-	const date = opts.date.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' })
-	doc.text(clean(date), PAGE_W - M, y + 4.5, { align: 'right' })
-	doc.text('skillquiz.ru', PAGE_W - M, y + 8.8, { align: 'right' })
-	y += 16
-	doc.setDrawColor(...C.line)
-	doc.line(M, y, PAGE_W - M, y)
-	y += 7
-	para(`Результат теста «${opts.quizTitle}»`, 11, C.muted, 'semibold')
-	y += 2
-
-	const renderBlock = (block: ResultBlock) => {
+	function section(block: ResultBlock): Section {
 		switch (block.type) {
 			case 'hero': {
 				const d = block.data
-				para(d.eyebrow.toUpperCase(), 9, C.muted, 'semibold')
-				y += 1
-				if (d.value) {
-					font('bold', 22, C.text)
-					const vw = doc.getTextWidth(clean(d.value))
-					const before = y
-					para(d.title, 22, TONE[d.tone], 'bold', M, W - vw - 8)
-					font('bold', 22, C.text)
-					doc.text(clean(d.value), PAGE_W - M, before + lineH(22) * 0.75, { align: 'right' })
-				} else {
-					para(d.title, 22, TONE[d.tone], 'bold')
-				}
-				y += 2
-				para(d.summary, 11.5)
-				y += 2
-				return
+				const eyebrow = text(d.eyebrow.toUpperCase(), INNER - 13, 9.5, 'semibold')
+				const badge: Piece = { h: Math.max(9, eyebrow.h), draw(x, y) {
+					box(x, y, 9, 9, white, 2.4, 0.4)
+					image('hero', x + 1.6, y + 1.6, 5.8)
+					eyebrow.draw(x + 12, y + Math.max(0, (9 - eyebrow.h) / 2))
+				} }
+				const title = d.value ? row(d.title, d.value, 22, 'heading') : text(d.title, INNER, 22, 'heading')
+				return { fill: accent, items: [stack([badge, title, text(d.summary, INNER, 11.5)], 3)] }
 			}
-			case 'gauge': {
-				const d = block.data
-				heading(d.label)
-				ensure(22)
-				font('semibold', 10, C.text)
-				doc.text(clean(d.valueLabel), M + Math.min(Math.max((W * d.percent) / 100, 14), W - 14), y + 3.5, { align: 'center' })
-				y += 6
-				let x = M
-				for (const s of d.segments) {
-					const w = (W * Math.max(1, s.to - s.from)) / 100
-					const [r, g, b] = TONE[s.tone]
-					if (s.active) doc.setFillColor(r, g, b)
-					else doc.setFillColor(Math.round(r + (255 - r) * 0.72), Math.round(g + (255 - g) * 0.72), Math.round(b + (255 - b) * 0.72))
-					doc.rect(x, y, Math.max(0.5, w - 0.6), 4, 'F')
-					x += w
-				}
-				const mx = M + (W * d.percent) / 100
-				doc.setFillColor(...C.text)
-				doc.triangle(mx - 1.8, y - 2.2, mx + 1.8, y - 2.2, mx, y + 0.4, 'F')
-				y += 6.5
-				font('normal', 8.5, C.muted)
-				doc.text(clean(d.lowLabel), M, y + 2.5)
-				doc.text(clean(d.highLabel), PAGE_W - M, y + 2.5, { align: 'right' })
-				y += 5
-				para(d.segments.map(s => (s.active ? `[${s.label}]` : s.label)).join('  ·  '), 9, C.muted)
-				return
+			case 'timing': {
+				const { own, mean, note } = timingSummary(opts.durationSec, opts.stats)
+				const items: Piece[] = []
+				if (own) items.push(row('Ваше время', own, 12))
+				if (mean) items.push(row('Среднее по SkillQuiz', mean, 12))
+				items.push(text((own ? timerNote + ' ' : '') + note))
+				for (const study of studies) items.push(text(study.label + ' — ' + study.text, INNER, 9.5))
+				items.push(text(studyNote, INNER, 9.5, 'regular', muted))
+				return { title: block.data.title, icon: 'timer', items: [stack(items, 1.6)] }
 			}
+			case 'gauge':
+				return { title: block.data.label, items: [gauge(block.data)] }
 			case 'scaleChart': {
-				heading(block.data.title)
-				for (const item of block.data.items) {
-					ensure(10)
-					font('semibold', 10)
-					doc.text(clean(item.label), M, y + 3.5)
-					font('normal', 9.5, C.muted)
-					doc.text(clean(`${item.percent}%${item.level ? ` · ${item.level}` : ''}`), PAGE_W - M, y + 3.5, { align: 'right' })
-					y += 5.2
-					bar(item.percent)
-					y += 0.8
-				}
-				return
-			}
-			case 'scaleDetails': {
-				heading(block.data.title)
-				for (const item of block.data.items) {
-					ensure(14)
-					para(`${item.label}: ${item.level.toLowerCase()}, ${item.percent}%`, 10.5, C.text, 'semibold')
-					para(item.text, 10, C.muted)
-					y += 2.5
-				}
-				return
-			}
-			case 'text':
-				heading(block.data.title)
-				for (const p of block.data.paragraphs) {
-					para(p)
-					y += 2
-				}
-				return
-			case 'list':
-				heading(block.data.title)
-				bullets(block.data.items)
-				return
-			case 'strengths':
-				heading('Сильные стороны')
-				bullets(block.data.strengths, () => '+', TONE.good)
-				heading('Зоны роста')
-				bullets(block.data.growth, () => '→', TONE.warn)
-				return
-			case 'recommendations':
-				heading(block.data.title)
-				bullets(block.data.items, i => `${i + 1}.`)
-				return
-			case 'secondary':
-				heading(block.data.title)
-				para(`${block.data.typeTitle} (${block.data.percent}% ответов)`, 11, C.text, 'semibold')
-				para(block.data.text, 10.5, C.muted)
-				return
-			case 'comparison': {
 				const d = block.data
-				const s = opts.stats
-				heading('Сравнение с другими')
-				if (d.kind === 'knowledge' && !s?.reliable) {
-					para('Сравнение появится на странице результата, когда тест пройдут хотя бы 30 человек.', 9, C.muted)
-					return
+				const items = d.chart === 'bars' ? d.items.map(s =>
+					bar(s.label, s.percent + '%' + (s.level ? ' · ' + s.level : ''), s.percent)
+				) : [radar(d)]
+				for (const s of d.items) {
+					if (!s.detail) continue
+					const parts = [row(s.label, `${s.level} · ${s.percent}%`), text(s.detail.text)]
+					if (s.detail.note) parts.push(text(s.detail.note, INNER, 10, 'regular', muted))
+					if (s.detail.tip) parts.push(text(s.detail.tip))
+					items.push(stack(parts, 1.4))
 				}
-				if (d.type) {
-					const share = s?.reliable && s.typeShare !== null ? `у ${s.typeShare}% прошедших` : `примерно в ${d.baselineTypeShare}% случаев (ориентир)`
-					para(`Тип «${d.type.title}» ${share}.`)
-				}
-				for (const m of d.metrics) {
-					const real = s?.reliable ? s.percentiles[m.key] : undefined
-					const value = real ?? d.baseline.find(b => b.key === m.key)?.percentile ?? 50
-					para(`${m.label}: выше, чем у ${real === undefined ? '~' : ''}${value}% прошедших`, 10.5, C.text, 'semibold')
-					bar(value)
-				}
-				para(
-					s?.reliable
-						? `По данным ${s.count} прохождений на SkillQuiz.`
-						: 'Пока прохождений мало, поэтому цифры ориентировочные: так распределились бы результаты при случайных ответах. По данным первых прохождений сравнение пересчитается.',
-					9,
-					C.muted
-				)
-				return
+				return { title: d.title, items, gap: d.focusId ? 5 : 2 }
+			}
+			case 'scaleDetails':
+				return { title: block.data.title, items: block.data.items.map(s =>
+					stack([row(s.label, `${s.level} · ${s.percent}%`), text(s.text, INNER, 10, 'regular', muted)])
+				) }
+			case 'text':
+				return { title: block.data.title, items: block.data.paragraphs.map(p => text(p)) }
+			case 'list':
+			case 'recommendations':
+				return { title: block.data.title, items: block.data.items.map((s, i) =>
+					bullet(s, block.type === 'list' ? 'dot' : i + 1)
+				) }
+			case 'strengths': {
+				const w = 90
+				const a = stack(block.data.strengths.map(s => bullet(s, 'plus', w - 2 * PAD)))
+				const b = stack(block.data.growth.map(s => bullet(s, 'target', w - 2 * PAD)))
+				const h = Math.max(a.h, b.h)
+				const first = card({ title: 'Сильные стороны', icon: 'strengths', items: [] }, { ...a, h }, w)
+				const second = card({ title: 'Зоны роста', icon: 'growth', items: [] }, { ...b, h }, w)
+				return { bare: true, items: [{ h: first.h, draw(x, y) {
+					first.draw(x, y)
+					second.draw(x + w + 4, y)
+				} }] }
+			}
+			case 'secondary':
+				return { title: block.data.title, items: [stack([
+					row(block.data.typeTitle, `${block.data.percent}% ответов`, 12),
+					text(block.data.text, INNER, 10.5, 'regular', muted)
+				])] }
+			case 'comparison': {
+				const { rows, share, note } = comparisonSummary(block.data, opts.stats)
+				const items = rows.map(r => bar(r.label, `${r.value}-й процентиль`, r.value))
+				if (share) items.push(text(`Тип «${share.title}» встречается в ${share.value}% результатов.`))
+				items.push(text(note, INNER, 9.5, 'regular', muted))
+				return { title: 'Сравнение с другими', icon: 'people', items }
 			}
 			case 'answerReview':
-				heading(`Разбор ответов: ${block.data.correctCount} из ${block.data.total} верно`)
-				for (const item of block.data.items) {
-					ensure(18)
-					para(`${item.n}. ${item.question}`, 10, C.text, 'semibold')
-					if (item.figure) para('Рисунок к заданию есть на странице результата', 9, C.muted)
-					para(`Ваш ответ: ${item.yourAnswer} (${item.correct ? 'верно' : 'неверно'})`, 9.5, item.correct ? TONE.good : TONE.alert)
-					if (!item.correct) para(`Верный ответ: ${item.correctAnswer}`, 9.5)
-					para(item.explanation, 9, C.muted)
-					y += 2.5
+				return {
+					title: `${block.data.topic?.label ?? 'Разбор ответов'}: ${block.data.correctCount} из ${block.data.total} верно`,
+					items: block.data.items.map(review)
 				}
-				return
 			case 'breakdown':
-				heading(block.data.title)
-				for (const item of block.data.items) {
-					ensure(8)
-					font('normal', 10.5, C.muted)
-					doc.text(clean(item.label), M, y + 4)
-					font('semibold', 10.5)
-					doc.text(clean(item.value), PAGE_W - M, y + 4, { align: 'right' })
-					y += 6.5
-					doc.setDrawColor(...C.line)
-					doc.line(M, y, PAGE_W - M, y)
-					y += 1
-				}
-				return
+				return { title: block.data.title, items: block.data.items.map(({ label, value }, i) => {
+					const valueW = width(value, 10.5, 'semibold')
+					const name = text(label, INNER - valueW - 5, 10.5, 'regular', muted)
+					return { h: name.h + 2, draw(x, y) {
+						if (i) doc.setDrawColor(...ink).setLineWidth(0.25).line(x, y - 1.5, x + INNER, y - 1.5)
+						name.draw(x, y + 1)
+						font(10.5, 'semibold')
+						doc.text(clean(value), x + INNER, y + 4.8, { align: 'right' })
+					} }
+				}) }
 			case 'disclaimer': {
-				y += 4
-				const text =
-					block.data.kind === 'psychology'
-						? 'Это не диагноз и не замена консультации специалиста. Тест учитывает только ваши ответы на вопросы.'
-						: 'Это не индивидуальная инвестиционная или финансовая рекомендация. Расчёт ориентировочный.'
-				para(text, 9, C.muted)
-				if (block.data.seekHelp) {
-					para('Ваш результат говорит о том, что стоит поговорить с психологом, психотерапевтом или врачом. Если вам очень плохо, звоните 112.', 9, TONE.warn, 'semibold')
-				}
-				return
+				const note = block.data.kind === 'psychology'
+					? 'Это не диагноз и не замена консультации специалиста. Тест помогает посмотреть на себя со стороны, но учитывает только ваши ответы на вопросы, а не всю жизненную ситуацию.'
+					: 'Это не индивидуальная инвестиционная или финансовая рекомендация. Расчёт ориентировочный и строится только на ваших ответах.'
+				const lines = [text(note, INNER - 8, 9.5, 'regular', muted)]
+				if (block.data.seekHelp) lines.push(text('Ваш результат говорит о том, что стоит поговорить с психологом или врачом. Если вам сейчас очень плохо или появились мысли о самоповреждении, звоните 112.', INNER - 8, 9.5, 'semibold'))
+				const body = stack(lines)
+				return { fill: block.data.seekHelp ? tint(orange, 0.1) : [248, 247, 245], items: [{
+					h: body.h, draw(x, y) { image('notice', x, y, 5); body.draw(x + 8, y) }
+				}] }
 			}
 			default: {
 				const never: never = block
@@ -320,39 +210,32 @@ export function buildResultPdf(result: QuizResult, opts: PdfOptions): jsPDF {
 		}
 	}
 
-	for (const block of result.blocks) {
-		renderBlock(block)
-		y += 3
-	}
-
-	// Подвал на каждой странице
+	l.pages(result.blocks.map(section))
 	const pages = doc.getNumberOfPages()
+	const date = opts.date.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' })
 	for (let i = 1; i <= pages; i++) {
 		doc.setPage(i)
-		font('normal', 8, C.muted)
-		doc.text(clean(`SkillQuiz · ${opts.url}`), M, PAGE_H - 8)
-		doc.text(`${i} / ${pages}`, PAGE_W - M, PAGE_H - 8, { align: 'right' })
+		doc.addImage(opts.logo, 'PNG', 13, 9, 9, 9, 'logo')
+		font(14, 'semibold')
+		doc.text('SkillQuiz', 24, 15.4)
+		font(9, 'regular', muted)
+		doc.text(clean(date), 197, 15, { align: 'right' })
+		const title = text(opts.quizTitle, 99, 9, 'semibold', muted)
+		title.draw(56, 13.5 - title.h / 2)
+		font(8.5, 'semibold', muted)
+		const domain = 'skillquiz.ru'
+		const size = doc.getTextWidth(domain)
+		doc.text(domain, 13, 289)
+		doc.setDrawColor(...muted).setLineWidth(0.18).line(13, 289.8, 13 + size, 289.8)
+		doc.link(13, 285, size, 6, { url: opts.url })
+		font(8.5, 'regular', muted)
+		doc.text(`${i} / ${pages}`, 197, 289, { align: 'right' })
 	}
 	return doc
 }
 
-/** Браузер: грузим шрифты и отдаём файл на скачивание */
-export async function downloadResultPdf(result: QuizResult, opts: Omit<PdfOptions, 'fonts' | 'logo'>, fileName: string) {
-	const load = async (path: string) => {
-		const buf = await (await fetch(path)).arrayBuffer()
-		let binary = ''
-		const bytes = new Uint8Array(buf)
-		for (let i = 0; i < bytes.length; i += 0x8000) {
-			binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000))
-		}
-		return btoa(binary)
-	}
-	const [regular, semibold, bold, logo] = await Promise.all([
-		load('/fonts/pdf/Inter-Regular.ttf'),
-		load('/fonts/pdf/Inter-SemiBold.ttf'),
-		load('/fonts/pdf/Inter-Bold.ttf'),
-		load('/favicon-192x192.png')
-	])
-	const doc = buildResultPdf(result, { ...opts, fonts: { regular, semibold, bold }, logo })
-	doc.save(fileName)
+export async function downloadResultPdf(result: QuizResult, opts: Omit<PdfOptions, 'fonts' | 'logo' | 'art'>, fileName: string) {
+	const { browserPdfAssets } = await import('./pdf-browser')
+	const assets = await browserPdfAssets(result)
+	buildResultPdf(result, { ...opts, ...assets }).save(fileName)
 }

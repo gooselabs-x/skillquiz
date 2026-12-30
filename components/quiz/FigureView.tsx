@@ -1,3 +1,4 @@
+import Image from 'next/image'
 import type { ReactNode } from 'react'
 import type { Cube, Figure, FigureShape } from '@/lib/quiz/figures'
 
@@ -110,6 +111,10 @@ function Flat({ cells, turn }: { cells: [number, number][]; turn: number }) {
 
 /** Рисунок к заданию. Поле всегда белое, чтобы в тёмной теме чёрные линии были видны */
 export function FigureView({ figure, label, className }: { figure: Figure; label: string; className?: string }) {
+	if (figure.type === 'image') {
+		const { src, alt, width, height } = figure
+		return <Image src={src} alt={alt} width={width} height={height} loading='eager' className={className} />
+	}
 	const side = figure.type === 'matrix' ? SIDE : 100
 	return (
 		<svg viewBox={`0 0 ${side} ${side}`} role='img' aria-label={label} className={className}>

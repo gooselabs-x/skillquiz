@@ -11,6 +11,7 @@ type Props = {
 	excerpt: string
 	date: string
 	cover?: string
+	coverAlt: string
 	category?: { label: string; color: string }
 	minutes?: number
 	/** Уровень заголовка: на главной карточки стоят под h2 */
@@ -29,6 +30,7 @@ export function ArticleCard({
 	excerpt,
 	date,
 	cover,
+	coverAlt,
 	category,
 	minutes,
 	as: Heading = 'h2',
@@ -48,6 +50,7 @@ export function ArticleCard({
 		>
 			<PostCover
 				src={cover}
+				alt={coverAlt}
 				date={date}
 				category={category}
 				sizes={sizes}

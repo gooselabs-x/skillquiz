@@ -9,8 +9,9 @@
  * перечисляет блоки, а строитель каждого блока возвращает данные, не null.
  */
 
+import type { CategoryId } from './categories'
 import type { Figure } from './figures'
-import type { Tone, QuizKind } from './types'
+import type { ChartView, Tone, QuizKind } from './types'
 
 export interface HeroData {
 	/** Надпись над итогом: «Ваш темперамент», «Уровень стресса» */
@@ -37,8 +38,8 @@ export interface GaugeData {
 
 export interface ScaleChartData {
 	title: string
-	/** Радар для 5 и более шкал, иначе столбцы */
-	chart: 'bars' | 'radar'
+	chart: ChartView
+	focusId?: string
 	items: Array<{
 		id: string
 		label: string
@@ -46,6 +47,9 @@ export interface ScaleChartData {
 		percent: number
 		/** Подпись уровня по шкале: «Высокий» */
 		level?: string
+		/** Переход к разбору этой темы в том же результате. */
+		reviewId?: string
+		detail?: { text: string; note?: string; tip?: string }
 	}>
 }
 
@@ -76,24 +80,17 @@ export interface SecondaryData {
 	percent: number
 }
 
-/**
- * Сравнение с другими. Сами проценты приходят с сервера (/api/stats) уже на
- * странице: в данных блока только то, что нужно для запроса и для честного
- * запасного ответа, пока прохождений мало.
- */
+/** Доли и процентили по реальным прохождениям приходят с /api/stats. */
 export interface ComparisonData {
 	quiz: string
 	kind: QuizKind
 	/** Что сравниваем: для числовых метрик — ключ и значение, для типологий — тип */
 	metrics: Array<{ key: string; label: string; value: number }>
 	type: { id: string; title: string } | null
-	/** Ориентировочное распределение (при случайных ответах), до 30 прохождений */
-	baseline: Array<{ key: string; percentile: number }>
-	/** Для типологий: доля типа при случайных ответах */
-	baselineTypeShare: number | null
 }
 
 export interface AnswerReviewData {
+	topic?: { id: string; label: string }
 	correctCount: number
 	total: number
 	items: Array<{
@@ -122,6 +119,7 @@ export interface DisclaimerData {
 }
 
 export type ResultBlock =
+	| { type: 'timing'; data: { title: string } }
 	| { type: 'hero'; data: HeroData }
 	| { type: 'gauge'; data: GaugeData }
 	| { type: 'scaleChart'; data: ScaleChartData }
@@ -142,6 +140,7 @@ export type BlockOf<T extends BlockType> = Extract<ResultBlock, { type: T }>
 
 /** Результат прохождения: всё, что нужно экрану, PDF и статистике */
 export interface QuizResult {
+	category: CategoryId
 	quiz: string
 	kind: QuizKind
 	title: string

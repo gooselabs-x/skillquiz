@@ -58,6 +58,8 @@ export default defineTypologyQuiz({
 	disclaimer: 'psychology',
 	published: '2026-11-21',
 	updated: '2026-12-29',
+	exampleNote:
+		'Если вы ждёте помощи, а партнёр предлагает поговорить, попробуйте назвать одну конкретную просьбу. Замечать такие различия помогает [разбор эмоционального интеллекта](/tests/emotional-intelligence).',
 	typeLabel: 'Ваш язык любви',
 	tieOrder: ['words', 'acts', 'gifts', 'time', 'touch'],
 	types: {

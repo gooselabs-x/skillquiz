@@ -48,7 +48,9 @@ export default defineLevelQuiz({
 	related: ['anxiety-level', 'burnout', 'emotional-stability', 'mental-resilience'],
 	disclaimer: 'psychology',
 	published: '2026-11-21',
-	updated: '2026-12-22',
+	updated: '2026-12-29',
+	exampleNote:
+		'Вспомните последнюю напряжённую неделю. Если больше всего вы устали от рабочих чатов после ужина, посмотрите, [сколько места работа занимает в личном времени](/tests/work-life-balance).',
 	scale: {
 		label: 'Уровень стресса',
 		lowLabel: 'Спокойствие',

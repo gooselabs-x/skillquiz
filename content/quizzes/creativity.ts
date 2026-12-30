@@ -72,6 +72,8 @@ export default defineIndexQuiz({
 	disclaimer: 'psychology',
 	published: '2026-11-21',
 	updated: '2026-12-29',
+	exampleNote:
+		'Придумать пять вариантов одной задачи и найти единственную закономерность в ряду фигур — разные умения. Попробуйте второй формат в [тесте на IQ](/tests/iq).',
 	indexLabel: 'Креативность',
 	scales: {
 		ideas: {

@@ -1,0 +1,243 @@
+* {
+	box-sizing: border-box;
+	margin: 0;
+	padding: 0;
+}
+body {
+	font-family: Onest, sans-serif;
+	color: #17151a;
+}
+main {
+	position: relative;
+	overflow: hidden;
+	width: 65rem;
+	height: 36.5625rem;
+	background:
+		radial-gradient(circle, #23102929 0.075rem, transparent 0.09rem) 0 0/1.25rem
+			1.25rem,
+		linear-gradient(
+			125deg,
+			color-mix(in srgb, var(--color) 55%, white),
+			var(--color) 65%,
+			color-mix(in srgb, var(--color) 85%, #9821bd)
+		);
+}
+.paper {
+	position: absolute;
+	background: #fffdf8;
+	border: 0.18rem solid;
+	border-radius: 2.25rem;
+	box-shadow:
+		0 0.4rem #161219,
+		0 1.25rem 2rem #35223c35;
+}
+.back {
+	right: 4rem;
+	top: 3.8rem;
+	width: 28rem;
+	height: 28rem;
+	transform: rotate(10deg);
+	display: grid;
+	place-items: center;
+	padding: 1.3rem;
+}
+.back > svg {
+	width: 100%;
+	height: 100%;
+}
+.back text {
+	display: none;
+}
+.back line,
+.back polygon {
+	stroke: #30243246;
+	stroke-width: 1.4;
+}
+.back polygon:last-of-type {
+	stroke: #17151a;
+	stroke-width: 2.6;
+	fill: var(--color);
+}
+.front {
+	left: 3.75rem;
+	top: 8.8rem;
+	width: 31rem;
+	min-height: 17rem;
+	padding: 2.25rem;
+	transform: rotate(-8deg);
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	align-content: center;
+}
+.front ul {
+	list-style: none;
+}
+.front li + li {
+	margin-top: 1.55rem;
+}
+.front li > div:first-child {
+	width: 100%;
+	display: flex;
+	justify-content: space-between;
+	gap: 0.75rem;
+	align-items: center;
+	font-size: 1.85rem;
+	line-height: 1.05;
+}
+.front li > div:last-child,
+.front .flex.h-5 {
+	display: flex;
+	margin-top: 0.6rem;
+	height: 1.35rem;
+	overflow: hidden;
+	border: 0.15rem solid;
+	border-radius: 3rem;
+	background: #fff;
+}
+.front li > div:last-child > div {
+	background: var(--color);
+	border-right: 0.15rem solid;
+}
+.front strong {
+	font-size: 2rem;
+	line-height: 1.1;
+}
+.front .relative {
+	position: relative;
+	padding-top: 4rem;
+	font-size: 1.5rem;
+}
+.front .absolute {
+	position: absolute;
+	transform: translateX(-50%);
+	white-space: nowrap;
+}
+.front .top-0 {
+	top: 1rem;
+}
+.front .h-7 {
+	top: 4.2rem;
+	background: #141414;
+	height: 2.1rem;
+	width: 0.45rem;
+	border-radius: 0.3rem;
+}
+.front .bg-warning {
+	background: #ffb224;
+}
+.front .bg-primary {
+	background: var(--color);
+}
+.front .bg-success {
+	background: #7ae3a2;
+}
+.front .bg-destructive {
+	background: #ff7660;
+}
+.front .opacity-25 {
+	opacity: 0.5;
+}
+.front .mt-2 {
+	display: flex;
+	justify-content: space-between;
+	margin-top: 0.65rem;
+	font-size: 1.15rem;
+}
+.front .relative ~ ul {
+	display: none;
+}
+.headline {
+	text-align: center;
+	display: grid;
+	justify-items: center;
+	gap: 1.25rem;
+	padding-inline: 4.5rem;
+	width: 100%;
+	min-width: 0;
+	grid-template-columns: minmax(0, 1fr);
+}
+.headline strong {
+	width: 100%;
+	font-size: 3rem;
+	line-height: 1.04;
+	text-wrap: balance;
+}
+.stamp {
+	position: absolute;
+	top: 2.2rem;
+	left: 4.5rem;
+	transform: rotate(-13deg);
+	display: grid;
+	place-items: center;
+	width: 10rem;
+	height: 10rem;
+	filter: drop-shadow(0 0.28rem 0 #181419);
+}
+.stamp:before {
+	content: '';
+	position: absolute;
+	inset: 0;
+	background: #ffcf33;
+	clip-path: polygon(
+		50% 0,
+		60% 12%,
+		75% 5%,
+		78% 21%,
+		95% 25%,
+		88% 40%,
+		100% 50%,
+		88% 60%,
+		95% 75%,
+		78% 79%,
+		75% 95%,
+		60% 88%,
+		50% 100%,
+		40% 88%,
+		25% 95%,
+		22% 79%,
+		5% 75%,
+		12% 60%,
+		0 50%,
+		12% 40%,
+		5% 25%,
+		22% 21%,
+		25% 5%,
+		40% 12%
+	);
+	z-index: -1;
+}
+.stamp svg {
+	width: 5.4rem;
+}
+.figure {
+	position: absolute;
+	left: 23.5rem;
+	bottom: -0.4rem;
+	width: 16rem;
+	height: 16rem;
+	background: center/contain no-repeat;
+	filter: drop-shadow(0 0.75rem 0.45rem #2b193639);
+}
+
+.front li span:last-child {
+	flex: none;
+}
+.emblem {
+	display: grid;
+	place-items: center;
+	background: var(--color);
+	border: 0.2rem solid;
+	border-radius: 50%;
+	width: 11.5rem;
+	height: 11.5rem;
+	box-shadow: 0 0.35rem #181419;
+}
+.headline strong:first-letter {
+	text-transform: uppercase;
+}
+.front .mt-2 {
+	gap: 1rem;
+}
+.front .mt-2 span:last-child {
+	text-align: right;
+}

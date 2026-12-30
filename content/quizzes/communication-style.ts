@@ -53,7 +53,9 @@ export default defineTypologyQuiz({
 	],
 	disclaimer: 'psychology',
 	published: '2026-11-21',
-	updated: '2026-12-22',
+	updated: '2026-12-29',
+	exampleNote:
+		'Попробуйте сравнить, как вы просите об услуге друга и как поручаете задачу коллеге. В рабочих ситуациях пригодится [тест на стиль руководства](/tests/management-style).',
 	typeLabel: 'Ваш стиль общения',
 	tieOrder: ['assertive', 'passive', 'passiveAggressive', 'aggressive'],
 	types: {

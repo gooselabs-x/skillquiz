@@ -61,6 +61,8 @@ export default defineIndexQuiz({
 	disclaimer: 'psychology',
 	published: '2026-11-21',
 	updated: '2026-12-29',
+	exampleNote:
+		'Когда план срывается, вы можете искать другой способ или просить о помощи. Как вы выбираете следующий шаг в условиях неопределённости, покажет [тест на принятие решений](/tests/decision-making).',
 	indexLabel: 'Психологическая устойчивость',
 	scales: {
 		adaptability: {

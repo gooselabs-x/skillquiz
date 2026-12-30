@@ -1,6 +1,10 @@
 import { pageMetadata } from '@/lib/seo/metadata'
 import type { Metadata } from 'next'
 import Link from 'next/link'
+import Image from 'next/image'
+import { ArticleCard } from '@/components/blog/ArticleCard'
+import { relatedPosts, postQuizzes } from '@/lib/seo/related'
+import { CATEGORIES } from '@/lib/quiz/categories'
 import { notFound } from 'next/navigation'
 import { getAllPosts, getPostBySlug } from '@/lib/api'
 import markdownToHtml from '@/lib/helpers/markdownToHtml'
@@ -11,8 +15,8 @@ import { Breadcrumbs } from '@/components/seo/Breadcrumbs'
 import { JsonLd } from '@/components/seo/JsonLd'
 import { QuizCard } from '@/components/quiz/QuizCard'
 import { AdSection } from '@/components/ads'
-import { getQuiz, toCard } from '@/lib/quiz/catalog'
-import { ADS_MODE, SITE } from '@/lib/site'
+import { toCard } from '@/lib/quiz/catalog'
+import { absoluteUrl, ADS_MODE, SITE } from '@/lib/site'
 import { cn, formatDate, formatDescription } from '@/lib/utils'
 import { readingMinutes } from '@/lib/utils/reading'
 import styles from '@/components/blog/markdown.module.css'
@@ -47,15 +51,20 @@ export default async function PostPage({ params }: Props) {
 	const post = getPostBySlug(slug)
 	if (!post) notFound()
 
-	const { html, headings } = markdownToHtml(post.content)
+	const { html, headings, images } = markdownToHtml(post.content)
 	const url = `${SITE.url}/blog/${post.slug}`
-	const tests = post.tests
-		.map(getQuiz)
-		.filter(q => q !== undefined)
-		.map(toCard)
-	const others = getAllPosts()
-		.filter(p => p.slug !== post.slug)
-		.slice(0, 3)
+	const quizzes = postQuizzes(post)
+	const tests = quizzes.filter(q => post.tests.includes(q.slug)).map(toCard)
+	const extra = quizzes.filter(q => post.moreTests.includes(q.slug))
+	const sections = [...new Set(quizzes.map(q => q.category))]
+	const others = relatedPosts(post)
+	const author = post.author
+	const articleImages = [
+		...(post.coverImage
+			? [{ url: post.coverImage, alt: post.coverAlt, caption: post.coverAlt }]
+			: []),
+		...images
+	]
 
 	return (
 		<main>
@@ -65,15 +74,25 @@ export default async function PostPage({ params }: Props) {
 					'@type': 'BlogPosting',
 					headline: post.title,
 					description: post.excerpt,
-					image: post.coverImage
-						? SITE.url + post.coverImage
-						: url + '/opengraph-image',
+					image: articleImages.map(i => ({
+						'@type': 'ImageObject',
+						url: absoluteUrl(i.url),
+						caption: i.caption ?? i.alt,
+						description: i.alt
+					})),
+					mentions: quizzes.map(q => ({
+						'@type': 'WebPage',
+						url: absoluteUrl('/tests/' + q.slug),
+						name: q.title
+					})),
+					articleSection: sections.map(id => CATEGORIES[id].title),
 					datePublished: post.date,
 					dateModified: post.updated ?? post.date,
 					author: {
-						'@type': 'Organization',
-						name: post.author.name,
-						url: SITE.url
+						'@type': author.type ?? 'Person',
+						name: author.name,
+						image: author.picture ? absoluteUrl(author.picture) : undefined,
+						url: author.url ? absoluteUrl(author.url) : undefined
 					},
 					publisher: { '@id': `${SITE.url}#organization` },
 					mainEntityOfPage: { '@type': 'WebPage', '@id': url },
@@ -90,6 +109,7 @@ export default async function PostPage({ params }: Props) {
 			<article className='container pb-10'>
 				<PostCover
 					src={post.coverImage}
+					alt={post.coverAlt}
 					first
 					sizes='(min-width: 90rem) 86rem, 100vw'
 					className='rounded-3xl border sm:aspect-[2/1] lg:aspect-[5/2]'
@@ -99,11 +119,41 @@ export default async function PostPage({ params }: Props) {
 						{post.title}
 					</h1>
 					<div className='mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground sm:text-sm'>
-						<span>{post.author.name}</span>
+						<span className='inline-flex items-center gap-2'>
+							{author.picture && (
+								<Image
+									src={author.picture}
+									alt=''
+									width={32}
+									height={32}
+									className='rounded-full'
+								/>
+							)}
+							Автор
+							{author.url ? (
+								<Link
+									rel='author'
+									href={author.url}
+									className='cursor-pointer font-semibold text-foreground underline underline-offset-4'
+								>
+									{author.name}
+								</Link>
+							) : (
+								author.name
+							)}
+						</span>
 						<span aria-hidden='true'>·</span>
 						<time dateTime={post.date}>{formatDate(post.date, 'ru-RU')}</time>
 						<span aria-hidden='true'>·</span>
 						<span>{readingMinutes(post.content)} мин чтения</span>
+						{post.updated && post.updated !== post.date && (
+							<span>
+								Обновлено{' '}
+								<time dateTime={post.updated}>
+									{formatDate(post.updated, 'ru-RU')}
+								</time>
+							</span>
+						)}
 					</div>
 					<p className='mt-4 text-lg leading-snug text-pretty text-muted-foreground sm:text-xl'>
 						{formatDescription(post.excerpt)}
@@ -171,23 +221,60 @@ export default async function PostPage({ params }: Props) {
 				</section>
 			)}
 
-			{others.length > 0 && (
-				<section className='container pb-10' aria-labelledby='post-more'>
-					<h2 id='post-more' className='text-2xl'>
-						Ещё статьи
+			{extra.length > 0 && (
+				<section className='container pb-10' aria-labelledby='post-extra'>
+					<h2 id='post-extra' className='text-2xl'>
+						Другие тесты по теме
 					</h2>
-					<ul className='mt-4 space-y-3'>
-						{others.map(p => (
-							<li key={p.slug}>
+					<ul className='mt-4 grid gap-4 sm:grid-cols-2'>
+						{extra.map(q => (
+							<li key={q.slug}>
 								<Link
-									href={`/blog/${p.slug}`}
-									className='font-semibold text-ink underline decoration-primary decoration-[3px] underline-offset-4 hover:decoration-ink'
+									href={`/tests/${q.slug}`}
+									className='cursor-pointer font-semibold text-ink underline decoration-primary decoration-2 underline-offset-4 hover:decoration-ink'
 								>
-									{p.title}
+									{q.title}
 								</Link>
+								<p className='mt-1 text-muted-foreground'>{q.question}</p>
 							</li>
 						))}
 					</ul>
+				</section>
+			)}
+			<nav
+				aria-label='Разделы тестов по теме'
+				className='container flex flex-wrap gap-4 pb-10'
+			>
+				{sections.map(id => (
+					<Link
+						key={id}
+						href={`/tests/category/${id}`}
+						className='cursor-pointer font-semibold underline underline-offset-4'
+					>
+						{CATEGORIES[id].title}
+					</Link>
+				))}
+			</nav>
+			{others.length > 0 && (
+				<section className='container pb-10' aria-labelledby='post-more'>
+					<h2 id='post-more' className='text-2xl'>
+						Читайте также
+					</h2>
+					<div className='mt-5 grid gap-4 md:grid-cols-3'>
+						{others.map(p => (
+							<ArticleCard
+								key={p.slug}
+								as='h3'
+								title={p.title}
+								excerpt={p.excerpt}
+								slug={p.slug}
+								date={p.date}
+								cover={p.coverImage}
+								coverAlt={p.coverAlt}
+								sizes='(min-width: 48rem) 33vw, 100vw'
+							/>
+						))}
+					</div>
 				</section>
 			)}
 		</main>
