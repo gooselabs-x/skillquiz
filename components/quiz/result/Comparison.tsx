@@ -112,7 +112,7 @@ export function Comparison({ data }: { data: ComparisonData }) {
 				{stats === undefined ? 'Загружаем статистику…' : note}
 			</p>
 			{data.kind === 'level' && !rows.length && (
-				<div className='mt-5 rounded-2xl bg-primary/20 p-4 text-sm leading-relaxed'>
+				<div className='mt-5 border-t pt-4 text-sm leading-relaxed'>
 					<h3 className='mb-1.5 text-base'>Чем процент отличается от процентиля?</h3>
 					<p><strong>Процент</strong> показывает, какую часть баллов по шкале вы набрали.</p>
 					<p className='mt-2'><strong>Процентиль</strong> показывает ваше место среди других участников. Например, 50-й процентиль — середина группы.</p>

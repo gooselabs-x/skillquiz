@@ -1,4 +1,5 @@
 /** Раскладка PDF в миллиметрах, кегли в пунктах. Текст и диаграммы остаются векторными. */
+import { resultFills } from './gauge'
 import { CARD_TITLES } from './result-art'
 import { studies, studyNote, timerNote, timingSummary } from './timing'
 import { comparisonSummary } from './comparison'
@@ -10,7 +11,7 @@ import { CATEGORY_UI } from './category-ui'
 import { highlightParts } from './highlights'
 import { charts } from './pdf-charts'
 import {
-	clean, green, ink, INNER, layout, muted, orange, PAD, red, stack, tint, white,
+	clean, ink, INNER, layout, muted, PAD, stack, tint, white,
 	type Color, type PdfFonts, type Piece, type Section
 } from './pdf-layout'
 
@@ -71,7 +72,7 @@ export function buildResultPdf(result: QuizResult, opts: PdfOptions): jsPDF {
 			const hasImage = Boolean(item[key])
 			const label = own ? 'Ваш ответ' : 'Верно'
 			const value = own ? item.yourAnswer : item.correctAnswer
-			const fg = own && !item.correct ? red : green
+			const fg = ink
 			const col = half ? w / 2 - 2 : w
 			const body = hasImage
 				? stack([text(label, col - 19, 9, 'semibold', fg), text(value, col - 19, 9.5, 'semibold')], 0.5)
@@ -97,7 +98,7 @@ export function buildResultPdf(result: QuizResult, opts: PdfOptions): jsPDF {
 		const body = stack([text(`${item.n}. ${item.question}`, w, 10.5, 'semibold'), answers, text(item.explanation, w, 9.5, 'regular', muted)], 2.4)
 		const h = Math.max(side, body.h) + 8
 		return { h, draw(x, y) {
-			box(x, y, INNER, h, tint(item.correct ? green : red, 0.055), 3.5, 0.32)
+			box(x, y, INNER, h, item.correct ? resultFills.mint : resultFills.red, 3.5, 0.32)
 			if (item.figure) image(item.n + 'figure', x + 4, y + (h - side) / 2, side)
 			body.draw(x + 4 + offset, y + (h - body.h) / 2)
 		} }
@@ -184,8 +185,8 @@ export function buildResultPdf(result: QuizResult, opts: PdfOptions): jsPDF {
 				const a = side('strengths', block.data.strengths)
 				const b = side('growth', block.data.growth)
 				const h = Math.max(a.h, b.h)
-				const first = card({ fill: [221, 248, 237], items: [] }, { ...a, h }, w)
-				const second = card({ fill: [255, 245, 211], items: [] }, { ...b, h }, w)
+				const first = card({ fill: resultFills.mint, items: [] }, { ...a, h }, w)
+				const second = card({ fill: resultFills.yellow, items: [] }, { ...b, h }, w)
 				return { bare: true, items: [{ h: first.h, draw(x, y) {
 					first.draw(x, y)
 					second.draw(x + w + 4, y)
@@ -228,7 +229,7 @@ export function buildResultPdf(result: QuizResult, opts: PdfOptions): jsPDF {
 				const lines = [text(note, INNER - inset, 9.5, 'regular', muted)]
 				if (block.data.seekHelp) lines.push(text('Ваш результат говорит о том, что стоит поговорить с психологом или врачом. Если вам сейчас очень плохо или появились мысли о самоповреждении, звоните 112.', INNER - inset, 9.5, 'semibold'))
 				const body = stack(lines)
-				return { fill: block.data.seekHelp ? tint(orange, 0.1) : [248, 247, 245], items: [{
+				return { fill: white, items: [{
 					h: body.h, draw(x, y) { image('notice', x, y, size); body.draw(x + inset, y) }
 				}] }
 			}

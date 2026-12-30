@@ -1,6 +1,7 @@
 import Image from 'next/image'
 import { AnimatedSources } from '@/components/global/AnimatedSources'
 import { CARD_TITLES, resultArt, type ResultArt, type ResultIconFiles } from '@/lib/quiz/result-art'
+import { resultFills } from '@/lib/quiz/gauge'
 import { highlightParts } from '@/lib/quiz/highlights'
 import { FigureView } from '@/components/quiz/FigureView'
 import type { Figure } from '@/lib/quiz/figures'
@@ -84,10 +85,11 @@ function Strengths({ data, art }: { data: BlockOf<'strengths'>['data']; art: Res
 		<div className='@container'>
 			<div className='grid gap-4 @min-[38rem]:grid-cols-2'>
 				{(['strengths', 'growth'] as const).map(key => (
-					<section key={key} className={cn(
-						'rounded-3xl border border-border p-5 @min-[50rem]:p-7',
-						key === 'strengths' ? 'bg-[#ddf8ed] dark:bg-[#17372c]' : 'bg-[#fff5d3] dark:bg-[#3c321b]'
-					)}>
+					<section
+						key={key}
+						style={{ '--result-fill': `rgb(${resultFills[key === 'strengths' ? 'mint' : 'yellow'].join(' ')})` } as React.CSSProperties}
+						className='rounded-3xl border border-border bg-(--result-fill) p-5 @min-[50rem]:p-7 dark:bg-[color-mix(in_srgb,var(--result-fill)_14%,var(--color-card))]'
+					>
 						<div className='mb-4 flex items-center justify-between gap-3'>
 							<h2 className='text-[1.625rem] leading-[1.08] whitespace-pre-line @min-[46rem]:text-[2rem] @min-[58rem]:text-[2.125rem]'>{CARD_TITLES[key]}</h2>
 							{art[key] && <ResultIcon files={art[key]} className='size-[4.75rem] @min-[46rem]:size-[5.5rem] @min-[58rem]:size-24' />}
@@ -116,7 +118,7 @@ function ReviewAnswer({ figure, label, answer, correct }: {
 			{figure && <FigureView figure={figure} label={answer} className='w-16 shrink-0 rounded-lg border bg-white' />}
 			<div className={cn('min-w-0', figure && 'text-center @sm:text-left')}>
 				<span className='inline-flex items-center gap-1 align-middle'>
-					<Status className={cn('size-4 shrink-0', correct ? 'text-success' : 'text-destructive')} aria-hidden='true' />
+					<Status className='size-4 shrink-0 text-foreground' aria-hidden='true' />
 					<span className='sr-only'>{correct ? 'Верно. ' : 'Ошибка. '}</span>{label}
 				</span>{' '}
 				<span className={cn('font-semibold', figure && 'block')}>{answer}</span>
@@ -130,7 +132,9 @@ function AnswerReview({ data }: { data: BlockOf<'answerReview'>['data'] }) {
 		<Section title={`${data.topic?.label ?? 'Разбор ответов'}: ${data.correctCount} из ${data.total} верно`}>
 			<ol className='space-y-3'>
 				{data.items.map(item => (
-					<li key={item.n} className={cn('@container rounded-2xl border p-4', item.correct ? 'bg-success/5' : 'bg-destructive/5')}>
+					<li key={item.n}
+						style={{ '--result-fill': `rgb(${resultFills[item.correct ? 'mint' : 'red'].join(' ')})` } as React.CSSProperties}
+						className='@container rounded-2xl border bg-(--result-fill) p-4 dark:bg-[color-mix(in_srgb,var(--result-fill)_14%,var(--color-card))]'>
 						<div className={cn('grid min-w-0 gap-3', item.figure && '@xl:grid-cols-[auto_1fr] @xl:items-center @xl:gap-x-5',
 							item.figure && item.yourFigure && item.correct && '@min-[16rem]:@max-xl:grid-cols-[auto_1fr] @min-[16rem]:@max-xl:items-center')}>
 							<p className={cn('font-semibold leading-snug max-w-full @max-xl:col-span-full', item.figure && '@xl:col-start-2 @xl:self-end')}>
@@ -162,7 +166,7 @@ function Disclaimer({ data, notice }: { data: BlockOf<'disclaimer'>['data']; not
 		<aside
 			className={cn(
 				'flex gap-3 rounded-2xl border p-4 text-sm leading-relaxed',
-				data.seekHelp ? 'bg-warning/10' : 'bg-muted/40 text-muted-foreground'
+				data.seekHelp ? 'bg-card' : 'bg-card text-muted-foreground'
 			)}
 			data-testid='result-disclaimer'
 		>
