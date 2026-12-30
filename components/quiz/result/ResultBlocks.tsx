@@ -10,7 +10,7 @@ import type { BlockOf, ResultBlock } from '@/lib/quiz/blocks'
 import type { CategoryId } from '@/lib/quiz/categories'
 import { resultBlockId } from '@/lib/quiz/result-navigation'
 import { CATEGORY_UI } from '@/lib/quiz/category-ui'
-import { QUIZ_ICONS } from '@/lib/quiz/quiz-icons'
+import { ResultHero } from './ResultHero'
 import { cn } from '@/lib/utils'
 import { Bars, Gauge, Radar } from './charts'
 import { ScaleExplorer } from './ScaleExplorer'
@@ -37,35 +37,6 @@ function Section({
 				</h2>
 			)}
 			{children}
-		</section>
-	)
-}
-
-function Hero({ data, category, slug }: { data: BlockOf<'hero'>['data']; category: CategoryId; slug: string }) {
-	const ui = CATEGORY_UI[category]
-	const Icon = QUIZ_ICONS[slug] ?? ui.icon
-	return (
-		<section
-			style={{ '--cat': ui.color } as React.CSSProperties}
-			className='bg-(--cat) p-5 text-neutral-950 sm:p-8 dark:bg-card dark:text-foreground'
-			data-testid='result-hero'
-		>
-			<div className='flex items-center gap-3'>
-				<span className='grid size-10 shrink-0 place-items-center rounded-xl border border-neutral-950 bg-white text-neutral-950 dark:bg-(--cat)'>
-					<Icon className='size-5' aria-hidden='true' />
-				</span>
-				<p className='text-sm font-semibold tracking-wide uppercase'>{data.eyebrow}</p>
-			</div>
-			<div className='mt-4 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2'>
-				<h1 className='min-w-0 text-3xl leading-tight text-balance [overflow-wrap:anywhere] sm:text-4xl lg:text-5xl dark:text-primary'>{data.title}</h1>
-				{data.value && (
-					<div className='flex flex-wrap items-baseline gap-x-2 sm:block sm:text-right'>
-						<p className='font-heading text-4xl font-bold tabular-nums sm:text-5xl' data-testid='result-value'>{data.value}</p>
-						{data.valueCaption && <p className='text-sm font-medium'>{data.valueCaption}</p>}
-					</div>
-				)}
-			</div>
-			<p className='mt-3 max-w-2xl leading-relaxed sm:text-lg'>{data.summary}</p>
 		</section>
 	)
 }
@@ -212,7 +183,7 @@ export function ResultBlockView({
 }) {
 	switch (block.type) {
 		case 'hero':
-			return <Hero data={block.data} category={category} slug={slug} />
+			return <ResultHero data={block.data} category={category} />
 		case 'timing':
 			return (
 				<Section title={block.data.title} icon={<Timer className='size-5 text-ink' aria-hidden='true' />}>
@@ -229,7 +200,7 @@ export function ResultBlockView({
 			return (
 				<Section title={block.data.title}>
 					{block.data.focusId ? (
-						<ScaleExplorer data={block.data} />
+						<ScaleExplorer key={slug} data={block.data} />
 					) : (
 						<div className='space-y-6'>
 							{block.data.chart !== 'bars' && <Radar items={block.data.items} />}
@@ -339,21 +310,31 @@ export function ResultBlockView({
 	}
 }
 
+function isBarChart(block?: ResultBlock) {
+	return block?.type === 'scaleChart' && block.data.chart === 'bars'
+}
+
 export function ResultBlocks({
 	blocks,
 	category,
 	slug,
 	art = resultArt(slug, category, blocks),
+	hero,
+	comparison,
 	afterHero
 }: {
 	blocks: ResultBlock[]
 	category: CategoryId
 	slug: string
 	art?: ResultArt
+	hero?: React.ReactNode
+	comparison?: React.ReactNode
 	afterHero: React.ReactNode
 }) {
+	const overrides: Partial<Record<ResultBlock['type'], React.ReactNode>> = { hero, comparison }
+	const chartPair = blocks.findIndex((block, i) => isBarChart(block) && isBarChart(blocks[i + 1]))
 	return (
-		<div className='grid grid-cols-2 gap-4 sm:gap-5' data-testid='result-blocks'>
+		<div className='@container/results grid grid-cols-2 gap-4 sm:gap-5' data-testid='result-blocks'>
 			{blocks.map((block, i) => (
 				<div
 					key={`${block.type}-${i}`}
@@ -361,12 +342,16 @@ export function ResultBlocks({
 					data-block={block.type}
 					className={cn(
 						'col-span-full min-w-0 scroll-mt-2',
+						chartPair >= 0 && (i === chartPair || i === chartPair + 1) &&
+							'@min-[52rem]/results:col-span-1 [&>section]:h-full',
 						((block.type === 'gauge' && blocks[i + 1]?.type === 'comparison') ||
 							(block.type === 'comparison' && blocks[i - 1]?.type === 'gauge')) && 'md:col-span-1 [&>section]:h-full',
 						block.type === 'hero' && 'overflow-hidden rounded-3xl border bg-card'
 					)}
 				>
-					<ResultBlockView art={art} block={block} category={category} slug={slug} />
+					{overrides[block.type] ?? (
+						<ResultBlockView art={art} block={block} category={category} slug={slug} />
+					)}
 					{block.type === 'hero' && afterHero}
 				</div>
 			))}

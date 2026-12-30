@@ -1,5 +1,6 @@
+import { CATEGORY_UI } from './category-ui'
 import type { CategoryId } from './categories'
-import type { ResultBlock } from './blocks'
+import type { DisclaimerData, ResultBlock } from './blocks'
 
 export const RESULT_ICONS = [
 	'lightning',
@@ -56,7 +57,14 @@ function files(icon: Icon | 'warning') {
 	}
 }
 
+export const comparisonIcon = files('chart')
+
 export type ResultIconFiles = ReturnType<typeof files>
+export function categoryArt(category: CategoryId): ResultIconFiles {
+	const path = '/images/figures/' + CATEGORY_UI[category].figure
+	return { still: path + '-still.webp', webp: path + '-180.webp', avif: path + '.avif' }
+}
+
 export const CARD_TITLES = {
 	strengths: 'Сильные\nстороны',
 	growth: 'Зоны\nроста'
@@ -71,6 +79,10 @@ export type ResultArt = { notice?: ResultIconFiles } & (
 	| { recommendations: ResultIconFiles; strengths?: never; growth?: never }
 )
 
+export function usesWarningIcon(data: DisclaimerData) {
+	return data.kind === 'finance' || data.seekHelp
+}
+
 /** Страница, печать и PDF используют одну и ту же иллюстрацию для каждого блока. */
 export function resultArt(
 	slug: string,
@@ -78,7 +90,7 @@ export function resultArt(
 	blocks: ResultBlock[]
 ): ResultArt {
 	const notice = blocks.some(
-		block => block.type === 'disclaimer' && block.data.seekHelp
+		block => block.type === 'disclaimer' && usesWarningIcon(block.data)
 	)
 		? files('warning')
 		: undefined

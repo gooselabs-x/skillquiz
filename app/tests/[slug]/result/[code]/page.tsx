@@ -112,7 +112,7 @@ export default async function ResultPage({ params }: Props) {
 											result={result}
 											quizTitle={quiz.title}
 											url={url}
-											shareText={`Мой результат в тесте «${quiz.title}» — ${headlineText(h)}`}
+											shareText={`Мой результат в тесте «${quiz.title}» · ${headlineText(h)}`}
 										/>
 										<nav
 											aria-label='Перейти к разделу результата'
@@ -191,7 +191,7 @@ export default async function ResultPage({ params }: Props) {
 						id='res-related'
 						className='scroll-mt-[calc(var(--chrome-h,4rem)+1rem)] text-2xl sm:text-3xl'
 					>
-						Что пройти дальше
+						Что пройти дальше?
 					</h2>
 					<ul className='mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4'>
 						{related.map(r => (

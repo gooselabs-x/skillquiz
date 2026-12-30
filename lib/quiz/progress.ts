@@ -1,9 +1,12 @@
+import type { Attempt } from '@/lib/analytics/attempt'
+
 /** Незаконченный тест в браузере: ответы и вопрос, на котором остановились */
 export interface Progress {
 	v: 1
 	answers: Array<number | null>
 	index: number
 	startedAt: number
+	attempt?: Attempt
 }
 
 const PREFIX = 'sq:progress:'

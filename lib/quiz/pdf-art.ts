@@ -2,9 +2,7 @@ import { createElement, type ReactElement } from 'react'
 import { Info, Timer, Users } from 'lucide-react'
 import { FigureView } from '@/components/quiz/FigureView'
 import type { QuizResult } from './blocks'
-import { CATEGORY_UI } from './category-ui'
-import { resultArt } from './result-art'
-import { QUIZ_ICONS } from './quiz-icons'
+import { categoryArt, resultArt } from './result-art'
 
 export const pdfFontFiles = {
 	regular: 'Montserrat-Regular.ttf',
@@ -21,7 +19,7 @@ export function pdfSources(result: QuizResult) {
 	const icon = (id: string, Icon: typeof Info, color = '#111111') => {
 		sources[id] = { element: createElement(Icon, { size: 96, color }), size: 96 }
 	}
-	icon('hero', QUIZ_ICONS[result.quiz] ?? CATEGORY_UI[result.category].icon)
+	sources.hero = { src: categoryArt(result.category).still }
 	const art = resultArt(result.quiz, result.category, result.blocks)
 	for (const block of result.blocks) {
 		if (block.type === 'timing') icon('timer', Timer)

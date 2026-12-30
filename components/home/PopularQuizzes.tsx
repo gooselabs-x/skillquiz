@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { CompletionCount } from '@/components/quiz/CompletionCount'
 import { ArrowRight, Clock } from 'lucide-react'
 import type { QuizCard as Card } from '@/lib/quiz/catalog'
 import { CATEGORIES } from '@/lib/quiz/categories'
@@ -38,6 +39,7 @@ export function PopularQuizzes({ cards }: { cards: Card[] }) {
 						<Clock className='size-4' aria-hidden='true' />
 						{main.minutes} мин, {questionsLabel(main.questions)}
 					</span>
+					<CompletionCount slug={main.slug} className='text-sm' />
 				</span>
 			</Link>
 
@@ -67,6 +69,7 @@ export function PopularQuizzes({ cards }: { cards: Card[] }) {
 											{CATEGORIES[q.category].short} ·{' '}
 										</span>
 										{q.minutes} мин, {questionsLabel(q.questions)}
+										<CompletionCount slug={q.slug} className='ml-3 align-middle' />
 									</span>
 								</span>
 								<ArrowRight className='ml-auto size-5 shrink-0' aria-hidden='true' />

@@ -25,7 +25,7 @@ export function Timing() {
 				{studies.map(({ label, url, text }) => (
 					<p key={url}>
 						<a className='cursor-pointer font-semibold text-ink underline underline-offset-2' href={url} target='_blank' rel='noopener noreferrer'>{label}</a>
-						{' — '}{text}
+						{'. '}{text}
 					</p>
 				))}
 				<p>{studyNote}</p>

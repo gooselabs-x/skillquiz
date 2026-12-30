@@ -8,10 +8,17 @@ import {
 	type ReactNode
 } from 'react'
 import { useHistory } from '@/lib/account/history'
-import { Users } from 'lucide-react'
+import { ComparisonDots } from './ComparisonDots'
+import { formatDescription } from '@/lib/utils'
+import Image from 'next/image'
+import { AnimatedSources } from '@/components/global/AnimatedSources'
+import { Card, CardContent } from '@/components/gooseui/card'
+import { comparisonIcon, type ResultIconFiles } from '@/lib/quiz/result-art'
+import { pluralizeRu } from '@/lib/utils/pluralize'
 import type { ComparisonData } from '@/lib/quiz/blocks'
 import { comparisonSummary } from '@/lib/quiz/comparison'
-import type { StatsResponse } from '@/lib/quiz/stats-types'
+import { ShareMenu } from './ShareMenu'
+import { MIN_SAMPLE, type StatsResponse } from '@/lib/quiz/stats-types'
 
 // undefined — запрос идёт, null — статистику получить не удалось.
 const TimeContext = createContext<number | undefined>(undefined)
@@ -33,7 +40,9 @@ export function ResultStats({
 	children: ReactNode
 }) {
 	const { entries } = useHistory()
-	const duration = exampleDurationSec ?? entries.find(e => e.quiz === quiz && e.code === code)?.durationSec
+	const duration =
+		exampleDurationSec ??
+		entries.find(e => e.quiz === quiz && e.code === code)?.durationSec
 	const [stats, setStats] = useState<StatsResponse | null>()
 	useEffect(() => {
 		if (!enabled) return
@@ -66,58 +75,78 @@ export function ResultStats({
 
 export function Comparison({ data }: { data: ComparisonData }) {
 	const stats = useResultStats()
-	const { rows, share, note } = comparisonSummary(data, stats)
+	return <ComparisonPanel data={data} stats={stats} />
+}
+
+function DotRow({ value, total, children }: { value: number; total?: number; children: ReactNode }) {
 	return (
-		<section
-			className='rounded-3xl border bg-card p-5 sm:p-7'
-			data-testid='result-comparison'
-		>
-			<h2 className='flex items-center gap-2 text-xl sm:text-2xl'>
-				<Users className='size-5 shrink-0 text-ink' aria-hidden='true' />
-				Сравнение с другими
-			</h2>
-			{share && (
-				<p className='mt-4 text-lg'>
-					Тип «{share.title}» встречается в{' '}
-					<strong className='text-ink'>{share.value}%</strong> результатов.
-				</p>
-			)}
-			{rows.length > 0 && (
-				<ul className='mt-4 space-y-5'>
-					{rows.map(({ key, label, value }) => (
-						<li key={key}>
-							<p className='flex flex-wrap justify-between gap-1 font-medium'>
-								{label}
-								<strong className='text-ink' data-testid='comparison-percent'>
-									{value}-й процентиль
+		<div className='grid items-center gap-x-5 gap-y-3 @min-[27rem]/compare:grid-cols-[minmax(0,1fr)_min(33%,9.5rem)] @min-[40rem]/compare:grid-cols-[minmax(0,1fr)_min(43%,23rem)]'>
+			<div className='flex min-w-0 flex-col items-start gap-2 leading-snug text-balance'>{children}</div>
+			<ComparisonDots value={value} total={total} />
+		</div>
+	)
+}
+
+export function ComparisonPanel({ data, stats, files = comparisonIcon }: {
+	data: ComparisonData
+	stats?: StatsResponse | null
+	files?: ResultIconFiles
+}) {
+	const { rows, share, note } = comparisonSummary(data, stats)
+	const online = stats && !stats.offline
+	const total = online ? stats.total ?? stats.count : 0
+	const left = online ? MIN_SAMPLE - stats.count : 0
+	const title = data.quiz === 'stress-level' ? 'Тест на стресс прошли' : 'Этот тест прошли'
+	const mark = 'bg-transparent bg-[linear-gradient(transparent_58%,var(--color-primary)_58%_92%,transparent_92%)] text-inherit dark:bg-none dark:text-primary'
+	return (
+		<section className='@container/compare' data-testid='result-comparison'>
+			<Card className='h-full gap-0 overflow-hidden rounded-3xl p-0 shadow-none'>
+				<div className='flex items-center justify-between gap-2 border-b bg-primary px-5 py-4 text-primary-foreground @min-[32rem]/compare:px-7'>
+					<h2 className='text-xl leading-tight text-balance @min-[32rem]/compare:text-2xl'>
+						{online ? title : 'Сравнение с участниками'}
+						{online && <strong className='mt-1 block text-[clamp(2rem,7.8cqi,2.85rem)] leading-tight tracking-tight'>
+							{total.toLocaleString('ru-RU')} {pluralizeRu(total, ['раз', 'раза', 'раз'])}
+						</strong>}
+					</h2>
+					<picture className='w-[clamp(4rem,20cqi,6.25rem)] shrink-0' aria-hidden>
+						<AnimatedSources still={files.still} webp={{ large: files.webp }} avif={{ large: files.avif }} />
+						<Image unoptimized alt='' width={100} height={100} src={files.webp} />
+					</picture>
+				</div>
+				<CardContent className='flex flex-1 flex-col justify-center gap-5 p-5 @min-[32rem]/compare:px-7'>
+					{left > 0 && (
+						<DotRow value={MIN_SAMPLE - left} total={MIN_SAMPLE}>
+							<strong className='font-heading text-xl tracking-tight'>
+								Ещё <mark className={mark + ' text-4xl'}>{left}</mark> {pluralizeRu(left, ['прохождение', 'прохождения', 'прохождений'])}
+							</strong>
+							<p>Сравнение появится после {MIN_SAMPLE} прохождений</p>
+							<div data-no-print><ShareMenu quiz={data.quiz} quizTitle={data.quizTitle} /></div>
+						</DotRow>
+					)}
+					{share && (
+						<DotRow value={share.value}>
+							<p className='text-lg'>Тип «{share.title}» встречается в <strong className={mark}>{share.value}%</strong> результатов</p>
+						</DotRow>
+					)}
+					{rows.map(({ key, label, value, lead, percent, end }) => (
+						<DotRow key={key} value={value}>
+							{data.metrics.length > 1 && <h3 className='font-semibold'>{label}</h3>}
+							<p className='text-lg'>
+								{lead}{' '}
+								<strong className='block font-heading text-xl tracking-tight'>
+									<mark className={mark + ' text-3xl'} data-testid='comparison-percent'>{percent}</mark>{' '}
+									{formatDescription(end)}
 								</strong>
 							</p>
-							<div
-								className='relative mt-2 h-3.5 rounded-full border bg-gradient-to-r from-card to-primary'
-								aria-hidden='true'
-							>
-								<span
-									className='absolute top-1/2 size-5 -translate-x-1/2 -translate-y-1/2 rounded-full border bg-primary'
-									style={{ left: `${value}%` }}
-								/>
-							</div>
-						</li>
+						</DotRow>
 					))}
-				</ul>
-			)}
-			<p
-				className='mt-3 text-sm leading-relaxed text-muted-foreground'
-				role='status'
-			>
-				{stats === undefined ? 'Загружаем статистику…' : note}
-			</p>
-			{data.kind === 'level' && !rows.length && (
-				<div className='mt-5 border-t pt-4 text-sm leading-relaxed'>
-					<h3 className='mb-1.5 text-base'>Чем процент отличается от процентиля?</h3>
-					<p><strong>Процент</strong> показывает, какую часть баллов по шкале вы набрали.</p>
-					<p className='mt-2'><strong>Процентиль</strong> показывает ваше место среди других участников. Например, 50-й процентиль — середина группы.</p>
-				</div>
-			)}
+					{left <= 0 && (
+						<p className='text-sm leading-relaxed text-balance text-muted-foreground' role='status'>
+							{stats === undefined ? 'Загружаем статистику…' : formatDescription(note)}
+						</p>
+					)}
+				</CardContent>
+			</Card>
 		</section>
 	)
 }

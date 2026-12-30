@@ -320,7 +320,7 @@ export default defineTypologyQuiz({
 	template: {
 		add: [
 			{
-				title: 'Где искать работу под ваш мотив',
+				title: 'Где искать работу под ваш мотив?',
 				after: 'strengths',
 				items: {
 					financial: [

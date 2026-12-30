@@ -187,7 +187,7 @@ export default defineTypologyQuiz({
 	template: {
 		add: [
 			{
-				title: 'Где ваш стиль особенно пригодится',
+				title: 'Где ваш стиль особенно пригодится?',
 				after: 'strengths',
 				items: {
 					analytical: [

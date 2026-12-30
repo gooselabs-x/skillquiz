@@ -10,7 +10,7 @@ import { exampleAnswers } from '../../lib/quiz/example'
 import { pdfAssets } from './pdf-assets'
 import { buildResultPdf } from '../../lib/quiz/pdf'
 import { resultPattern, RESULT_PATTERNS } from '../../lib/quiz/templates'
-import { resultArt } from '../../lib/quiz/result-art'
+import { resultArt, categoryArt, comparisonIcon } from '../../lib/quiz/result-art'
 import { SITE } from '../../lib/site'
 
 const requireFromTsx = createRequire(require.resolve('tsx/package.json'))
@@ -37,7 +37,7 @@ const samples = examples.map(([slug, name, label]) => {
 	if (timing) timing.data.title += ' (пример)'
 	const durationSec = timing ? 754 : undefined
 	const art = resultArt(slug, quiz.category, result.blocks)
-	return { name, label, slug, durationSec, art, category: quiz.category, result, url, pattern: resultPattern(quiz) }
+	return { name, label, slug, durationSec, art, categoryArt: categoryArt(quiz.category), category: quiz.category, result, url, pattern: resultPattern(quiz) }
 })
 if (Object.keys(RESULT_PATTERNS).some(key => !samples.some(s => s.pattern === key))) {
 	throw new Error('В галерее есть не все шаблоны')
@@ -96,7 +96,7 @@ async function build() {
 	const bundle = get('.js')
 	const images: Record<string, string> = {}
 	for (const sample of samples) {
-		for (const files of [sample.art.strengths, sample.art.growth, sample.art.recommendations, sample.art.notice]) {
+		for (const files of [comparisonIcon, sample.categoryArt, sample.art.strengths, sample.art.growth, sample.art.recommendations, sample.art.notice]) {
 			if (!files) continue
 			for (const src of Object.values(files)) {
 				images[src] ??= 'data:image/' + src.split('.').pop() + ';base64,' + base64('public' + src)

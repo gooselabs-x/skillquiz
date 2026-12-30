@@ -335,7 +335,7 @@ export default defineTypologyQuiz({
 	template: {
 		add: [
 			{
-				title: 'Как читать эти проценты',
+				title: 'Как читать эти проценты?',
 				after: 'typeChart',
 				items: {
 					realistic: HOW_TO_READ,

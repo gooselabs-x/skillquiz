@@ -1,14 +1,11 @@
 import type { GaugeData, ScaleChartData } from '@/lib/quiz/blocks'
-import { gaugeStyles } from '@/lib/quiz/gauge'
+import { gaugeColors } from '@/lib/quiz/gauge'
 import { reviewAnchor } from '@/lib/quiz/result-navigation'
 import { cn } from '@/lib/utils'
 
 export function Gauge({ data }: { data: GaugeData }) {
-	const fills = gaugeStyles(data.segments).map(({ color, striped }) => ({
-		backgroundColor: `rgb(${color.join(' ')})`,
-		backgroundImage: striped
-			? 'repeating-linear-gradient(135deg, transparent 0 .30rem, #121212 .30rem .36rem)'
-			: undefined
+	const fills = gaugeColors(data.segments).map(color => ({
+		backgroundColor: `rgb(${color.join(' ')})`
 	}))
 	return (
 		<div>
@@ -39,7 +36,7 @@ export function Gauge({ data }: { data: GaugeData }) {
 					</li>
 				))}
 			</ul>
-			{data.scoreLabel && <p className='mt-3 text-sm text-muted-foreground'>Ваш результат — {data.scoreLabel}</p>}
+			{data.scoreLabel && <p className='mt-3 text-sm text-muted-foreground'>Вы набрали {data.scoreLabel}</p>}
 		</div>
 	)
 }
@@ -125,7 +122,7 @@ export function Radar({ items, selectedId }: { items: ScaleChartData['items']; s
 			viewBox={`0 0 ${2 * (r + padX)} ${2 * (r + padY)}`}
 			className='mx-auto w-full max-w-md'
 			role='img'
-			aria-label={selectedId ? items.map(x => `${x.label} — ${x.percent}%`).join(', ') : 'Диаграмма шкал'}
+			aria-label={selectedId ? items.map(x => `${x.label} (${x.percent}%)`).join(', ') : 'Диаграмма шкал'}
 		>
 			{rings.map(k => (
 				<polygon

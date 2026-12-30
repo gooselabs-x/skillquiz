@@ -151,3 +151,4 @@
 	.sheet [data-testid="result-hero"] + div {padding:.65rem}
 	.sheet [data-block="scaleChart"] li>div:first-child {flex-wrap:wrap}
 }
+.compare-body p { text-wrap: balance; }

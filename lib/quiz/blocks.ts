@@ -85,6 +85,7 @@ export interface SecondaryData {
 /** Доли и процентили по реальным прохождениям приходят с /api/stats. */
 export interface ComparisonData {
 	quiz: string
+	quizTitle: string
 	kind: QuizKind
 	/** Что сравниваем: для числовых метрик — ключ и значение, для типологий — тип */
 	metrics: Array<{ key: string; label: string; value: number }>

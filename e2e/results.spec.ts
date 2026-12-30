@@ -1,11 +1,12 @@
 import { test, expect } from '@playwright/test'
-import { expectNoHorizontalScroll, prepare, press } from './helpers'
+import { expectNoHorizontalScroll, prepare, press, SITE_URL } from './helpers'
 import jealousy from '../content/quizzes/jealousy'
+import personality from '../content/quizzes/personality-type'
 import iq from '../content/quizzes/iq'
 import { exampleAnswers } from '../lib/quiz/example'
 import { encodeAnswers } from '../lib/quiz/codec'
 
-const resultPath = (quiz: typeof jealousy | typeof iq) =>
+const resultPath = (quiz: typeof jealousy | typeof iq | typeof personality) =>
 	`/tests/${quiz.slug}/result/${encodeAnswers(exampleAnswers(quiz))}`
 
 test('быстрые переходы и отправка результата IQ', async ({ page }, info) => {
@@ -68,14 +69,16 @@ test('на странице сравнения видны только реал�
 				count: 80,
 				reliable: true,
 				percentiles: { main: 65 },
+				comparisons: { main: { direction: 'higher', value: 65 } },
 				typeShare: null
 			}
 		})
 	)
 	await page.goto(resultPath(jealousy))
-	await expect(page.getByTestId('comparison-percent')).toHaveText(
-		'65-й процентиль'
-	)
+	await expect(page.getByTestId('comparison-percent')).toHaveText('65%')
+	const comparison = page.getByTestId('result-comparison')
+	await expect(comparison).toContainText('Ваш результат выше, чем примерно у 65% участников теста')
+	await expect(comparison.locator('svg:visible circle.fill-primary')).toHaveCount(65)
 	await expect(page.locator('meta[name=robots]')).toHaveAttribute(
 		'content',
 		/noindex/
@@ -105,6 +108,38 @@ test('на странице сравнения видны только реал�
 	expect(errors).toEqual([])
 })
 
+test('приглашение пройти тест не раскрывает личный результат', async ({ page }, info) => {
+	const errors = await prepare(page)
+	await page.route('**/api/stats?*', r => r.fulfill({
+		json: { reliable: false, count: 18, percentiles: {}, typeShare: null }
+	}))
+	await page.goto(resultPath(jealousy))
+	const button = page.getByRole('button', { name: 'Поделиться тестом', exact: true })
+	await button.scrollIntoViewIfNeeded()
+	const box = page.getByTestId('result-comparison')
+	const before = await box.boundingBox()
+	await press(info, button)
+	const dialog = page.getByRole('dialog', { name: 'Поделиться тестом' })
+	await expect(dialog).toBeInViewport({ ratio: 0.99 })
+	expect((await box.boundingBox())?.height).toBe(before?.height)
+	const url = SITE_URL + '/tests/' + jealousy.slug
+	for (const network of ['telegram', 'vk', 'whatsapp']) {
+		const link = new URL((await page.getByTestId('share-quiz-' + network).getAttribute('href'))!)
+		if (network === 'whatsapp') expect(link.searchParams.get('text')).toBe(jealousy.title + ' ' + url)
+		else expect(link.searchParams.get('url')).toBe(url)
+	}
+	await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
+	await press(info, page.getByTestId('share-quiz-copy'))
+	await expect(page.getByTestId('share-quiz-copy')).toHaveText('Ссылка скопирована')
+	expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(url)
+	await page.keyboard.press('Escape')
+	await expect(button).toBeFocused()
+	await press(info, page.getByTestId('share-open'))
+	await expect(page.getByTestId('share-telegram')).toHaveAttribute('href', new RegExp(encodeURIComponent(resultPath(jealousy))))
+	await expectNoHorizontalScroll(page)
+	expect(errors).toEqual([])
+})
+
 test('ревность — открытие шкалы, клавиатура и печать', async ({ page }, info) => {
 	const errors = await prepare(page)
 	await page.goto(resultPath(jealousy))
@@ -126,6 +161,22 @@ test('ревность — открытие шкалы, клавиатура и 
 	await expectNoHorizontalScroll(page)
 	await page.emulateMedia({ media: 'print' })
 	await expect(chart.locator('h3:visible')).toHaveCount(6)
+	expect(errors).toEqual([])
+})
+
+test('профиль личности показывает выбранную шкалу на экране и все пять при печати', async ({ page }, info) => {
+	const errors = await prepare(page)
+	await page.goto(resultPath(personality))
+	await press(info, page.getByRole('link', { name: 'По шкалам' }))
+	const chart = page.locator('[data-block=scaleChart]')
+	await expect(chart.getByRole('radio')).toHaveCount(5)
+	for (const name of ['Доброжелательность', 'Открытость опыту']) {
+		await press(info, chart.locator('label').getByText(name, { exact: true }))
+		await expect(chart.getByRole('heading', { level: 3 })).toHaveText(name)
+	}
+	await expectNoHorizontalScroll(page)
+	await page.emulateMedia({ media: 'print' })
+	await expect(chart.locator('h3:visible')).toHaveCount(5)
 	expect(errors).toEqual([])
 })
 

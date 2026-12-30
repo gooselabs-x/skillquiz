@@ -519,7 +519,7 @@ export default defineIndexQuiz({
 	template: {
 		add: [
 			{
-				title: 'Где вам будет проще продавать',
+				title: 'Где вам будет проще продавать?',
 				after: 'description',
 				items: {
 					low: [

@@ -56,3 +56,28 @@ CREATE TABLE IF NOT EXISTS account_results (
 	taken_at TIMESTAMPTZ,
 	UNIQUE NULLS NOT DISTINCT (account_id, quiz, code, taken_at)
 );
+-- Одна запись на открытие теста. Продолжение обновляет ту же попытку.
+-- Без ответов, кода результата, адресов страниц и идентификатора кабинета.
+CREATE TABLE IF NOT EXISTS quiz_attempts (
+	quiz TEXT NOT NULL,
+	attempt UUID NOT NULL,
+	participant UUID,
+	source TEXT NOT NULL,
+	device TEXT NOT NULL,
+	total INTEGER NOT NULL,
+	revision INTEGER NOT NULL,
+	question INTEGER NOT NULL,
+	answered INTEGER NOT NULL,
+	resumes INTEGER NOT NULL,
+	backs INTEGER NOT NULL,
+	changes INTEGER NOT NULL,
+	restarted BOOLEAN NOT NULL,
+	opened_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+	started_at TIMESTAMPTZ,
+	updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+	finished_at TIMESTAMPTZ,
+	duration_sec INTEGER,
+	PRIMARY KEY (quiz, attempt)
+);
+CREATE INDEX IF NOT EXISTS quiz_attempts_opened_idx ON quiz_attempts (opened_at);
+CREATE INDEX IF NOT EXISTS quiz_attempts_people_idx ON quiz_attempts (quiz, participant) WHERE finished_at IS NOT NULL;

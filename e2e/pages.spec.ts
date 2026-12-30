@@ -395,3 +395,28 @@ test('шкала стресса, плавные переходы и попове
 	await expect(page.locator('html')).toHaveCSS('scroll-behavior', 'auto')
 	expect(errors).toEqual([])
 })
+
+test('счётчики в каталоге и перед стартом, один запрос на все карточки', async ({ page }, info) => {
+	const errors = await prepare(page)
+	let requests = 0
+	await page.route('**/api/quiz-counts', route => {
+		requests++
+		return route.fulfill({ json: {
+			'stress-level': { total: 1458, people: 1252, tracked: 1458 },
+			'personality-type': { total: 21, people: 0, tracked: 0 }
+		} })
+	})
+	await page.goto('/tests')
+	const card = page.locator('a[href="/tests/stress-level"]').filter({ has: page.getByTestId('completion-count') }).first()
+	await expect(card.getByTestId('completion-count')).toHaveText('1 252 человека')
+	await expect(page.locator('a[href="/tests/personality-type"]').getByTestId('completion-count').first()).toHaveText('21 прохождение')
+	await expectNoHorizontalScroll(page)
+	await card.screenshot({path:shot(info, 'count-card')})
+	expect(requests).toBe(1)
+	await press(info, card)
+	const start = page.getByTestId('quiz-start')
+	await expect(start.getByTestId('completion-count')).toHaveText('Прошли 1 252 человека')
+	await expectNoHorizontalScroll(page)
+	await start.screenshot({path:shot(info, 'count-start')})
+	expect(errors).toEqual([])
+})

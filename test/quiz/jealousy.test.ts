@@ -46,7 +46,7 @@ describe('Разбор ревности', () => {
 	it('не теряет проверки за низким средним и не делает выводов о доверии', () => {
 		const { hero, chart, tips } = report(answersFor({ checking: 100 }))
 		expect(hero.value).toBe('17%')
-		expect(hero.summary).toContain('«Проверки» — 100%')
+		expect(hero.summary).toContain('«Проверки»\u00a0(100%)')
 		expect(hero.summary).not.toMatch(/довери/i)
 		expect(chart.focusId).toBe('checking')
 		expect(tips[0]).toBe(quiz.scales.checking.tips[1])
@@ -57,8 +57,8 @@ describe('Разбор ревности', () => {
 		expect(report(answersFor(profile)).chart.focusId).toBe('comparison')
 		const { hero, chart } = report(answersFor({ ...profile, checking: 65 }))
 		expect(chart.focusId).toBe('checking')
-		expect(hero.summary).toContain('«Сравнение с другими» — 90%')
-		expect(hero.summary).toContain('«Проверки» — 65%')
+		expect(hero.summary).toContain('«Сравнение с другими»\u00a0(90%)')
+		expect(hero.summary).toContain('«Проверки»\u00a0(65%)')
 	})
 
 	it('два одинаковых максимума не дают произвольного совета', () => {
@@ -82,6 +82,8 @@ describe('Разбор ревности', () => {
 	it('цифры совпадают с публичным примером', () => {
 		const { chart, hero, tips } = report(exampleAnswers(quiz))
 		expect(hero.value).toBe('48%')
+		expect(hero.summary).toContain('«Сравнение с другими»\u00a0(75%).')
+		expect(hero.summary).not.toContain('—')
 		expect(chart.items.map(x => x.percent)).toEqual([55, 25, 25, 75, 55, 55])
 		expect(chart.items.map(x => x.percent)).toEqual(quizExample(quiz).rows.map(r => r.percent))
 		expect(chart.focusId).toBe('comparison')

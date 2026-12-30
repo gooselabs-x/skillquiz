@@ -327,7 +327,7 @@ function comparisonBlock(
 	metrics: Array<{ key: string; label: string; value: number }>,
 	type: { id: string; title: string } | null
 ): BlockOf<'comparison'> {
-	const data: ComparisonData = { quiz: quiz.slug, kind: quiz.kind, metrics, type }
+	const data: ComparisonData = { quiz: quiz.slug, quizTitle: quiz.title, kind: quiz.kind, metrics, type }
 	return { type: 'comparison', data }
 }
 
@@ -370,11 +370,11 @@ function buildLevel(quiz: LevelQuiz, answers: Answers): ResultBlock[] {
 		}),
 		comparison: () =>
 			comparisonBlock(quiz, [{ key: 'main', label: quiz.scale.label, value: round(s.percent) }], null),
-		description: () => ({ type: 'text', data: { title: 'Что это значит', paragraphs: band.description } }),
+		description: () => ({ type: 'text', data: { title: 'Что это значит?', paragraphs: band.description } }),
 		strengths: () => ({ type: 'strengths', data: { strengths: band.strengths, growth: band.growth } }),
 		recommendations: () => ({
 			type: 'recommendations',
-			data: { title: 'Что делать дальше', items: band.recommendations }
+			data: { title: 'Что делать дальше?', items: band.recommendations }
 		}),
 		disclaimer: () => ({
 			type: 'disclaimer',
@@ -412,18 +412,18 @@ function buildScaleGuide(quiz: IndexQuiz, guide: ScaleGuide<string>, scales: Sca
 	const suggest = priority || (leaders.length === 1 && !focus.low)
 	let summary: string
 	if (leaders.length === rows.length) {
-		summary = `По всем шкалам одинаковый результат — ${max}%. Ни одна сторона не выделяется.`
+		summary = `По всем шкалам одинаковый результат\u00a0(${max}%). Ни одна сторона не выделяется.`
 	} else if (leaders.every(item => item.low)) {
-		summary = `По всем шкалам баллы низкие. Самый высокий результат — ${max}%.`
+		summary = `По всем шкалам баллы низкие. Максимум составил\u00a0${max}%.`
 	} else if (leaders.length === 1) {
-		summary = `Больше всего баллов по шкале «${leaders[0].label}» — ${max}%.`
+		summary = `Больше всего баллов вы набрали по шкале «${leaders[0].label}»\u00a0(${max}%).`
 	} else if (leaders.length === 2) {
-		summary = `По шкалам «${leaders[0].label}» и «${leaders[1].label}» поровну — по ${max}%. Это ваши самые высокие баллы.`
+		summary = `По шкалам «${leaders[0].label}» и «${leaders[1].label}» вы набрали по\u00a0${max}%. Это ваши самые высокие баллы.`
 	} else {
-		summary = `Самый высокий балл у нескольких шкал сразу — по ${max}%.`
+		summary = `Сразу по нескольким шкалам вы набрали по\u00a0${max}%. Это ваши самые высокие баллы.`
 	}
 	if (priority && priority.percent < max) {
-		summary += ` Обратите внимание и на шкалу «${priority.label}» — ${priority.percent}%.`
+		summary += ` Обратите внимание и на шкалу «${priority.label}»\u00a0(${priority.percent}%).`
 	} else if (priority && leaders.length === 1) {
 		summary += ' Общий балл учитывает и остальные шкалы, поэтому он может быть заметно ниже.'
 	}
@@ -478,12 +478,12 @@ function buildIndex(quiz: IndexQuiz, answers: Answers): ResultBlock[] {
 			}),
 			description: () => ({
 				type: 'text',
-				data: { title: 'Как понимать общий балл', paragraphs: [band.summary, ...band.description] }
+				data: { title: 'Как понимать общий балл?', paragraphs: [band.summary, ...band.description] }
 			}),
 			recommendations: () => ({
 				type: 'recommendations',
 				data: {
-					title: 'Что можно попробовать',
+					title: 'Что можно попробовать?',
 					items: guide.action ? [guide.action, ...band.recommendations] : band.recommendations
 				}
 			})
@@ -501,7 +501,7 @@ function buildIndex(quiz: IndexQuiz, answers: Answers): ResultBlock[] {
 				items: rows.map(({ id, label, percent, level }) => ({ id, label, percent, level }))
 			}
 		}),
-		description: () => ({ type: 'text', data: { title: 'Что это значит', paragraphs: band.description } }),
+		description: () => ({ type: 'text', data: { title: 'Что это значит?', paragraphs: band.description } }),
 		scaleDetails: () => ({ type: 'scaleDetails', data: { title: 'Разбор по шкалам', items: rows } }),
 		strengths: () => ({
 			type: 'strengths',
@@ -513,7 +513,7 @@ function buildIndex(quiz: IndexQuiz, answers: Answers): ResultBlock[] {
 		recommendations: () => ({
 			type: 'recommendations',
 			data: {
-				title: 'Что делать дальше',
+				title: 'Что делать дальше?',
 				items: uniq([...band.recommendations, ...bottom.flatMap(x => quiz.scales[x.id].tips)])
 			}
 		})
@@ -526,6 +526,7 @@ function buildProfile(quiz: ProfileQuiz, answers: Answers): ResultBlock[] {
 	const rows = scaleRows(s.scales, quiz.scales)
 	const { top, bottom } = strongWeak(s.scales, quiz.scales)
 	const leaders = [...rows].sort((a, b) => b.percent - a.percent).slice(0, 2)
+	const interactive = quiz.template?.interactiveScales
 	const builders: SlotBuilders<(typeof TEMPLATES.profile)[number]> = {
 		hero: () => ({
 			type: 'hero',
@@ -543,7 +544,8 @@ function buildProfile(quiz: ProfileQuiz, answers: Answers): ResultBlock[] {
 			type: 'scaleChart',
 			data: {
 				title: 'Профиль по шкалам',
-				items: rows.map(({ id, label, percent, level }) => ({ id, label, percent, level }))
+				...(interactive && { focusId: leaders[0].id }),
+				items: rows.map(({ text, ...item }) => interactive ? { ...item, detail: { text } } : item)
 			}
 		}),
 		comparison: () =>
@@ -562,7 +564,7 @@ function buildProfile(quiz: ProfileQuiz, answers: Answers): ResultBlock[] {
 		}),
 		recommendations: () => ({
 			type: 'recommendations',
-			data: { title: 'Что делать дальше', items: uniq(bottom.flatMap(x => quiz.scales[x.id].tips)) }
+			data: { title: 'Что делать дальше?', items: uniq(bottom.flatMap(x => quiz.scales[x.id].tips)) }
 		}),
 		disclaimer: () => ({ type: 'disclaimer', data: { kind: quiz.disclaimer, seekHelp: false } })
 	}
@@ -581,7 +583,7 @@ function buildTypology(quiz: TypologyQuiz, answers: Answers): ResultBlock[] {
 		typeChart: () => ({
 			type: 'scaleChart',
 			data: {
-				title: 'Как распределились ответы',
+				title: 'Как распределились ответы?',
 				items: s.ranked.map(r => ({
 					id: r.id,
 					label: quiz.types[r.id].title,
@@ -591,7 +593,7 @@ function buildTypology(quiz: TypologyQuiz, answers: Answers): ResultBlock[] {
 			}
 		}),
 		comparison: () => comparisonBlock(quiz, [], { id: s.primary.id, title: type.title }),
-		description: () => ({ type: 'text', data: { title: `${type.title}: какой это тип`, paragraphs: type.description } }),
+		description: () => ({ type: 'text', data: { title: `${type.title}: какой это тип?`, paragraphs: type.description } }),
 		traits: () => ({ type: 'list', data: { title: 'Характерные черты', items: type.traits } }),
 		strengths: () => ({ type: 'strengths', data: { strengths: type.strengths, growth: type.growth } }),
 		secondary: () => ({
@@ -663,7 +665,7 @@ function buildKnowledge(quiz: KnowledgeQuiz, answers: Answers): ResultBlock[] {
 				highLabel: '100%'
 			}
 		}),
-		description: () => ({ type: 'text', data: { title: 'Что это значит', paragraphs: band.description } }),
+		description: () => ({ type: 'text', data: { title: 'Что это значит?', paragraphs: band.description } }),
 		comparison: () => comparisonBlock(quiz, [{ key: 'main', label: 'Верные ответы', value: round(s.percent) }], null),
 		topics: () => ({
 			type: 'scaleChart',
@@ -686,7 +688,7 @@ function buildKnowledge(quiz: KnowledgeQuiz, answers: Answers): ResultBlock[] {
 		}),
 		recommendations: () => ({
 			type: 'recommendations',
-			data: { title: 'Что почитать и потренировать', items: band.recommendations }
+			data: { title: 'Что почитать и потренировать?', items: band.recommendations }
 		}),
 		answerReview: () => ({ type: 'answerReview', data: review })
 	}
@@ -707,7 +709,7 @@ function buildCalculator(quiz: CalculatorQuiz, answers: Answers): ResultBlock[] 
 		breakdown: () => ({
 			type: 'breakdown',
 			data: {
-				title: 'Из чего складывается',
+				title: 'Из чего складывается результат?',
 				items: quiz.breakdown.map(p => ({
 					label: p.label,
 					value: `${formatNumber(p.compute(s.vars as Record<string, number>), 1)} ${p.unit}`.trim()
@@ -726,10 +728,10 @@ function buildCalculator(quiz: CalculatorQuiz, answers: Answers): ResultBlock[] 
 			}
 		}),
 		comparison: () => comparisonBlock(quiz, [{ key: 'main', label: m.label, value: s.value }], null),
-		description: () => ({ type: 'text', data: { title: 'Что это значит', paragraphs: band.description } }),
+		description: () => ({ type: 'text', data: { title: 'Что это значит?', paragraphs: band.description } }),
 		recommendations: () => ({
 			type: 'recommendations',
-			data: { title: 'Что делать дальше', items: band.recommendations }
+			data: { title: 'Что делать дальше?', items: band.recommendations }
 		}),
 		disclaimer: () => ({
 			type: 'disclaimer',

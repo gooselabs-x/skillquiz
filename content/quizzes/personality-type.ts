@@ -401,9 +401,10 @@ export default defineProfileQuiz({
 		likert<Scale>('openness', 'Я легко погружаюсь в мир воображения')
 	],
 	template: {
+		interactiveScales: true,
 		add: [
 			{
-				title: 'Где пригодится ваша самая сильная черта',
+				title: 'Где пригодится ваша самая сильная черта?',
 				after: 'strengths',
 				items: {
 					extraversion: [

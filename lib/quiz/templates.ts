@@ -23,22 +23,22 @@ type Exhaustive<All extends string, Listed extends readonly string[]> =
 
 const level = [
 	'hero',
-	'gauge',
-	'comparison',
 	'description',
 	'strengths',
 	'recommendations',
+	'gauge',
+	'comparison',
 	'disclaimer'
 ] as const
 const index = [
 	'hero',
-	'gauge',
-	'comparison',
 	'scaleChart',
 	'description',
 	'scaleDetails',
 	'strengths',
 	'recommendations',
+	'gauge',
+	'comparison',
 	'disclaimer'
 ] as const
 // В подробном разборе интерпретации и советы по шкалам встроены в диаграмму.
@@ -55,41 +55,41 @@ export const INDEX_GUIDE = [
 const profile = [
 	'hero',
 	'scaleChart',
-	'comparison',
 	'scaleDetails',
 	'strengths',
 	'recommendations',
+	'comparison',
 	'disclaimer'
 ] as const
 const typology = [
 	'hero',
 	'typeChart',
-	'comparison',
 	'description',
 	'traits',
 	'strengths',
 	'secondary',
 	'recommendations',
+	'comparison',
 	'disclaimer'
 ] as const
 const knowledge = [
 	'hero',
 	'timing',
-	'gauge',
-	'comparison',
 	'description',
 	'topics',
 	'strengths',
 	'recommendations',
+	'gauge',
+	'comparison',
 	'answerReview'
 ] as const
 const calculator = [
 	'hero',
 	'breakdown',
-	'gauge',
-	'comparison',
 	'description',
 	'recommendations',
+	'gauge',
+	'comparison',
 	'disclaimer'
 ] as const
 
@@ -129,8 +129,8 @@ export const RESULT_PATTERNS = {
 	...TEMPLATES,
 	guide: INDEX_GUIDE,
 	byTopic: [
-		'hero', 'timing', 'gauge', 'comparison', 'topics', 'description', 'strengths',
-		'recommendations', 'answerReview'
+		'hero', 'timing', 'topics', 'description', 'strengths',
+		'recommendations', 'gauge', 'comparison', 'answerReview'
 	] as const satisfies readonly KnowledgeSlot[]
 }
 
@@ -164,6 +164,11 @@ function chartPlan(quiz: AnyQuiz, slots: readonly ResultSlot[]): ResultPlan['cha
 		return []
 	}
 
+	if (quiz.kind === 'profile' && quiz.template?.interactiveScales) {
+		if (groups || Object.keys(quiz.scales).length < 3)
+			throw new Error('Для интерактивного профиля нужны минимум три шкалы без деления на группы')
+		return [{ view: 'radar' }]
+	}
 	if (!groups) {
 		const scales = quiz.kind === 'index' || quiz.kind === 'profile' ? quiz.scales : undefined
 		if (quiz.kind === 'index' && quiz.template?.pattern === 'guide') return [{ view: 'radar' }]
@@ -185,6 +190,7 @@ function chartPlan(quiz: AnyQuiz, slots: readonly ResultSlot[]): ResultPlan['cha
 export function resolveResultPlan(quiz: AnyQuiz): ResultPlan {
 	const pattern = resultPattern(quiz)
 	const omitted = new Set<ResultSlot>(quiz.template?.omit)
+	if (quiz.kind === 'profile' && quiz.template?.interactiveScales) omitted.add('scaleDetails')
 	if (quiz.kind === 'knowledge' && !quiz.timing) omitted.add('timing')
 	const base: readonly ResultSlot[] = RESULT_PATTERNS[pattern]
 	const needed = base.filter(slot => !omitted.has(slot))

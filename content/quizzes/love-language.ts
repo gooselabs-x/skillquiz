@@ -232,7 +232,7 @@ export default defineTypologyQuiz({
 	template: {
 		add: [
 			{
-				title: 'Что подсказать партнёру',
+				title: 'Что подсказать партнёру?',
 				after: 'recommendations',
 				items: {
 					words: [

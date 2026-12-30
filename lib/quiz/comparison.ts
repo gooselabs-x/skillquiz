@@ -1,5 +1,49 @@
+import { pluralizeRu } from '../utils/pluralize'
 import type { ComparisonData } from './blocks'
-import { MIN_SAMPLE, type StatsResponse } from './stats-types'
+import {
+	MIN_SAMPLE,
+	type ScoreComparison,
+	type StatsResponse
+} from './stats-types'
+
+// Равные баллы нельзя засчитывать ни как более высокие, ни как более низкие.
+export function compareScores(
+	scores: number[],
+	score: number
+): ScoreComparison | null {
+	if (scores.length < MIN_SAMPLE) return null
+	let below = 0
+	let above = 0
+	for (const other of scores) {
+		if (other < score) below++
+		else if (other > score) above++
+	}
+	const equal = scores.length - below - above
+	const count = Math.max(below, above, equal)
+	const direction =
+		count === equal ? 'equal' : count === below ? 'higher' : 'lower'
+	const value =
+		count === scores.length
+			? 100
+			: Math.min(99, Math.round((100 * count) / scores.length))
+	return { direction, value }
+}
+
+export function comparisonText(
+	data: ComparisonData,
+	comparison: ScoreComparison
+) {
+	const { direction, value } = comparison
+	const subject =
+		data.quiz === 'stress-level' ? 'Ваш уровень стресса' : 'Ваш результат'
+	const word = direction === 'higher' ? 'выше' : 'ниже'
+	const prefix =
+		direction === 'equal' ? 'Такой же результат' : `${subject} ${word}, чем`
+	const lead = `${prefix} ${value === 100 ? 'у' : 'примерно у'}`
+	const percent = value === 100 ? 'всех' : `${value}%`
+	const end = 'участников теста.'
+	return { lead, percent, end, text: `${lead} ${percent} ${end}` }
+}
 
 /** Общие данные для экрана и PDF. Пропущенные метрики не заменяем оценкой. */
 export function comparisonSummary(
@@ -19,8 +63,9 @@ export function comparisonSummary(
 		}
 	}
 	const rows = data.metrics.flatMap(({ key, label }) => {
-		const value = stats.percentiles[key]
-		return Number.isFinite(value) ? [{ key, label, value }] : []
+		const item = stats.comparisons?.[key]
+		if (!item || !Number.isFinite(item.value)) return []
+		return [{ key, label, ...item, ...comparisonText(data, item) }]
 	})
 	const share =
 		data.type && stats.typeShare != null
@@ -28,12 +73,9 @@ export function comparisonSummary(
 			: null
 	if (!rows.length && !share)
 		return { ...empty, note: 'Для сравнения по этой шкале пока мало данных.' }
-	const explanation = rows.length
-		? ' 50-й процентиль — середина группы. Чем выше число, тем выше ваш балл относительно других результатов.'
-		: ''
 	return {
 		rows,
 		share,
-		note: `Прохождений в выборке — ${stats.count}.${explanation}`
+		note: `В выборке ${stats.count.toLocaleString('ru-RU')} ${pluralizeRu(stats.count, ['прохождение', 'прохождения', 'прохождений'])}. Повторные попытки учитываются.`
 	}
 }

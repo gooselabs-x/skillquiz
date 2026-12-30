@@ -34,8 +34,8 @@ it('для каждой карточки есть анимация в двух �
 	)
 })
 
-it('для предупреждения о помощи на сайте и в PDF используется объёмный знак', () => {
-	const quiz = QUIZZES.find(q => q.slug === 'stress-level')!
+it.each(['stress-level', 'financial-cushion', 'risk-profile'])('%s использует объёмный знак предупреждения на сайте и в PDF', slug => {
+	const quiz = QUIZZES.find(q => q.slug === slug)!
 	const result = buildResult(quiz, exampleAnswers(quiz))
 	const { notice } = resultArt(result.quiz, result.category, result.blocks)
 	expect(notice?.still).toBe('/images/result-icons/warning.webp')
