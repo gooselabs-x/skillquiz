@@ -12,6 +12,7 @@ export interface BreadcrumbItem {
 interface BreadcrumbsProps {
 	items: BreadcrumbItem[]
 	className?: string
+	hideCurrentOnMobile?: boolean
 }
 
 import { SITE } from '@/lib/site'
@@ -25,7 +26,7 @@ const toAbsolute = (url: string) =>
  * Видимые хлебные крошки в контенте страницы + BreadcrumbList (JSON-LD).
  * Серверный компонент: разметка попадает в SSR HTML — её видят Яндекс и Google.
  */
-export function Breadcrumbs({ items, className }: BreadcrumbsProps) {
+export function Breadcrumbs({ items, className, hideCurrentOnMobile }: BreadcrumbsProps) {
 	if (!items || items.length === 0) return null
 
 	const jsonLd = {
@@ -46,6 +47,7 @@ export function Breadcrumbs({ items, className }: BreadcrumbsProps) {
 			// висят левее контента, с которым должны быть на одной вертикали.
 			className={cn(
 				'container pt-4 pb-2 sm:pt-6 sm:pb-4',
+				hideCurrentOnMobile && 'max-sm:pt-2',
 				className
 			)}
 		>
@@ -53,12 +55,22 @@ export function Breadcrumbs({ items, className }: BreadcrumbsProps) {
 			    контента у самого низа скролл-контейнера — без запаса он ложится
 			    прямо на текст. Классы скрытия скроллбара выше на сам индикатор
 			    не действуют, это разные вещи. */}
-			<ol className='flex items-center gap-1.5 overflow-x-auto pb-1.5 text-sm text-muted-foreground [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden'>
+			<ol className={cn(
+				'flex items-center gap-1.5 overflow-x-auto pb-1.5 text-sm text-muted-foreground [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
+				hideCurrentOnMobile && 'max-sm:flex-wrap max-sm:gap-1 max-sm:text-[0.8125rem]'
+			)}>
 				{items.map((item, index) => {
 					const isLast = index === items.length - 1
 
 					return (
-						<li key={item.url} className='flex shrink-0 items-center gap-1.5'>
+						<li
+							key={item.url}
+							className={cn(
+								'flex shrink-0 items-center gap-1.5',
+								hideCurrentOnMobile && 'max-sm:gap-1',
+								hideCurrentOnMobile && isLast && 'max-sm:hidden'
+							)}
+						>
 							{index > 0 && (
 								<ChevronRight className='h-3.5 w-3.5 shrink-0 opacity-40' />
 							)}

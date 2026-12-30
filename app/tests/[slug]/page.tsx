@@ -114,6 +114,7 @@ export default async function QuizPage({ params }: Props) {
 				]}
 			/>
 			<Breadcrumbs
+				hideCurrentOnMobile
 				items={[
 					{ name: 'Главная', url: '/' },
 					{ name: 'Тесты', url: '/tests' },

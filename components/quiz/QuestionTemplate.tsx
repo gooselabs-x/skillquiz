@@ -27,7 +27,7 @@ export function QuestionTemplate({
 				className={
 					promptLayout === 'image'
 						? 'sr-only'
-						: 'mt-6 text-xl leading-snug sm:text-2xl compact:mt-3 compact:text-lg compact:leading-tight short:mt-1.5 short:text-base short:leading-tight tiny:mt-2 tiny:text-base tiny:leading-tight'
+						: 'mt-6 text-xl leading-snug sm:text-2xl compact:mt-3 compact:text-[1.375rem] compact:leading-tight short:mt-1.5 short:text-lg short:leading-tight tiny:mt-2 tiny:text-lg tiny:leading-tight'
 				}
 				data-testid='quiz-question-text'
 			>

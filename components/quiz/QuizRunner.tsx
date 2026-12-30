@@ -266,30 +266,49 @@ export function QuizRunner({ quiz }: { quiz: RunnerQuiz }) {
 		return (
 			<div
 				ref={rootRef}
-				className='relative overflow-hidden rounded-3xl border bg-card p-6 sm:p-10 compact:flex compact:flex-col compact:p-5'
+				className='sm:relative sm:flex sm:flex-col sm:overflow-hidden sm:rounded-3xl sm:border sm:bg-card sm:p-10'
 				data-testid='quiz-start'
 			>
-				<CornerBadge icon={QUIZ_ICONS[quiz.slug] ?? ui.icon} color={ui.color} />
-				<p className='flex pr-14 flex-wrap items-center gap-x-3 gap-y-1 text-sm font-semibold tracking-wide text-ink uppercase'>
-					<span>Тест</span>
-					<span aria-hidden='true'>·</span>
-					<span className='inline-flex items-center gap-1 normal-case'>
-						<Clock className='h-4 w-4' aria-hidden='true' />
-						{minutesLabel(quiz.minutes)}
-					</span>
-					<span aria-hidden='true'>·</span>
-					<span className='inline-flex items-center gap-1 normal-case'>
-						<ListChecks className='h-4 w-4' aria-hidden='true' />
-						{questionsLabel(total)}
-					</span>
-					<CompletionCount slug={quiz.slug} detailed />
-				</p>
-				<h1 className='mt-4 text-3xl leading-tight sm:text-4xl lg:text-5xl compact:mt-3 compact:text-[1.75rem] compact:leading-tight'>{quiz.title}</h1>
-				<p className='mt-3 font-heading text-xl leading-snug text-muted-foreground sm:text-2xl compact:mt-2 compact:text-lg compact:leading-snug'>{quiz.question}</p>
-				{/* На телефоне список ниже кнопки: начать можно без прокрутки */}
-				<div className='mt-7 compact:order-1 compact:mt-6'>
+				<div className='relative overflow-hidden rounded-3xl border bg-card p-4 min-[23rem]:p-5 sm:contents'>
+					<CornerBadge icon={QUIZ_ICONS[quiz.slug] ?? ui.icon} color={ui.color} />
+					<p className='flex flex-wrap items-center gap-x-3 gap-y-1 pr-14 text-sm font-semibold text-ink max-sm:min-h-8 sm:tracking-wide sm:uppercase'>
+						<span className='text-xs min-[23rem]:text-sm sm:hidden'>
+							Тест · {quiz.minutes} мин · {questionsLabel(total)}
+						</span>
+						<span className='hidden sm:contents'>
+							<span>Тест</span>
+							<span aria-hidden='true'>·</span>
+							<span className='inline-flex items-center gap-1 normal-case'>
+								<Clock className='size-4' aria-hidden='true' />
+								{minutesLabel(quiz.minutes)}
+							</span>
+							<span aria-hidden='true'>·</span>
+							<span className='inline-flex items-center gap-1 normal-case'>
+								<ListChecks className='size-4' aria-hidden='true' />
+								{questionsLabel(total)}
+							</span>
+						</span>
+						<CompletionCount slug={quiz.slug} detailed />
+					</p>
+					<h1 className='mt-4 text-2xl leading-tight [overflow-wrap:anywhere] max-sm:hyphens-auto sm:text-4xl lg:text-5xl'>{quiz.title}</h1>
+					<p className='mt-2 font-heading leading-snug text-muted-foreground sm:mt-3 sm:text-2xl'>{quiz.question}</p>
+					<div className='mt-4 flex flex-col gap-3 sm:order-1 sm:mt-8 sm:flex-row sm:items-center'>
+						<Button size='lg' className='h-12 w-full border text-base font-semibold sm:h-14 sm:w-auto sm:px-10 sm:has-[>svg]:px-10' onClick={start} data-testid='quiz-begin'>
+							Начать тест
+							<ArrowRight className='size-5' aria-hidden='true' />
+						</Button>
+						{last && (
+							<Button asChild size='lg' variant='secondary' className='h-12 w-full border bg-primary/20 text-base font-semibold text-ink sm:h-14 sm:w-auto'>
+								<Link href={`/tests/${quiz.slug}/result/${last.code}`}>Мой прошлый результат</Link>
+							</Button>
+						)}
+					</div>
+					<p className='mt-3 text-xs text-muted-foreground sm:order-2 sm:mt-4'>{quiz.timing ? timerNote : 'Бесплатно и без регистрации. Прогресс сохраняется, тест можно продолжить позже'}</p>
+				</div>
+				{/* На телефоне список идёт отдельным блоком под стартовой карточкой. */}
+				<div className='mt-6 sm:mt-7'>
 					<p className='font-semibold'>После прохождения вы узнаете:</p>
-					<ul className='mt-3 space-y-2.5'>
+					<ul className='mt-3 space-y-2.5 max-sm:text-sm'>
 						{quiz.learn.map(item => (
 							<li key={item} className='flex gap-3 leading-relaxed'>
 								<Check className='mt-1 h-4 w-4 shrink-0 text-ink' aria-hidden='true' />
@@ -298,18 +317,6 @@ export function QuizRunner({ quiz }: { quiz: RunnerQuiz }) {
 						))}
 					</ul>
 				</div>
-				<div className='mt-8 flex flex-col gap-3 sm:flex-row sm:items-center compact:mt-5'>
-					<Button size='lg' className='h-14 w-full border text-base font-semibold sm:w-auto sm:px-10 sm:has-[>svg]:px-10' onClick={start} data-testid='quiz-begin'>
-						Начать тест
-						<ArrowRight className='size-5' aria-hidden='true' />
-					</Button>
-					{last && (
-						<Button asChild size='lg' variant='secondary' className='h-14 w-full border bg-primary/20 text-base font-semibold text-ink sm:w-auto'>
-							<Link href={`/tests/${quiz.slug}/result/${last.code}`}>Мой прошлый результат</Link>
-						</Button>
-					)}
-				</div>
-				<p className='mt-4 text-xs text-muted-foreground'>{quiz.timing ? timerNote : 'Бесплатно и без регистрации. Прогресс сохраняется, тест можно продолжить позже'}</p>
 			</div>
 		)
 	}

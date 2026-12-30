@@ -14,10 +14,12 @@ export function resultSections(blocks: ResultBlock[]) {
 	return blocks.flatMap((block, i) => {
 		const href = '#' + resultBlockId(block, i)
 		switch (block.type) {
+			case 'hero':
+				return [{ href, label: 'Кратко' }]
 			case 'answerReview':
 				return i === firstReview ? [{ href, label: 'Разбор ответов' }] : []
 			case 'scaleChart':
-				return block.data.focusId ? [{ href, label: 'По шкалам' }] : []
+				return [{ href, label: block.data.focusId ? 'По шкалам' : block.data.title }]
 			case 'scaleDetails':
 				return [{ href, label: 'По шкалам' }]
 			case 'recommendations':

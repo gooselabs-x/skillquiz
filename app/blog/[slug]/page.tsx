@@ -14,13 +14,12 @@ import { PostTestsCard } from '@/components/blog/PostTestsCard'
 import { PostCover } from '@/components/blog/PostCover'
 import { Breadcrumbs } from '@/components/seo/Breadcrumbs'
 import { JsonLd } from '@/components/seo/JsonLd'
-import { QuizCard } from '@/components/quiz/QuizCard'
+import { ArticleBody } from '@/components/blog/ArticleBody'
 import { AdSection } from '@/components/ads'
 import { toCard } from '@/lib/quiz/catalog'
 import { absoluteUrl, ADS_MODE, SITE } from '@/lib/site'
 import { cn, formatDate, formatDescription } from '@/lib/utils'
 import { readingMinutes } from '@/lib/utils/reading'
-import styles from '@/components/blog/markdown.module.css'
 
 type Props = { params: Promise<{ slug: string }> }
 
@@ -184,10 +183,7 @@ export default async function PostPage({ params }: Props) {
 						)}
 					</aside>
 					<div className='mx-auto w-full max-w-3xl min-w-0'>
-						<div
-							className={styles.markdown}
-							dangerouslySetInnerHTML={{ __html: html }}
-						/>
+						<ArticleBody html={html} tests={tests} />
 						<AdSection place='article-inline' />
 					</div>
 					{ADS_MODE !== 'off' && (
@@ -203,22 +199,6 @@ export default async function PostPage({ params }: Props) {
 					)}
 				</div>
 			</article>
-
-			{tests.length > 0 && (
-				<section
-					className='container pb-10 lg:hidden'
-					aria-labelledby='post-tests'
-				>
-					<h2 id='post-tests' className='text-2xl'>
-						Тесты из статьи
-					</h2>
-					<div className='mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4'>
-						{tests.map(t => (
-							<QuizCard key={t.slug} quiz={t} />
-						))}
-					</div>
-				</section>
-			)}
 
 			{extra.length > 0 && (
 				<section className='container pb-10' aria-labelledby='post-extra'>

@@ -93,8 +93,8 @@ export default function HomePage() {
 				/>
 			</section>
 
-			<section className='container py-12 sm:py-16' aria-labelledby='how-title'>
-				<h2 id='how-title' className={`${H2} mb-8`}>
+			<section className='container py-8 sm:py-16' aria-labelledby='how-title'>
+				<h2 id='how-title' className={`${H2} mb-4 max-sm:text-2xl sm:mb-8`}>
 					Как устроены тесты
 				</h2>
 				<HowItWorks />

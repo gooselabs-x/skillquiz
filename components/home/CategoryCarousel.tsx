@@ -118,7 +118,7 @@ export function CategoryCarousel({
 		>
 			{tiles.map((tile, index) => (
 				<CarouselItem
-					key={tile.key}
+					key={tile.key ?? index}
 					aria-label={`${index + 1} из ${tiles.length}`}
 					aria-roledescription='Слайд'
 					className='w-[43%] sm:w-[29%] lg:w-[21%] xl:w-[17.5%]'
@@ -127,6 +127,7 @@ export function CategoryCarousel({
 				</CarouselItem>
 			))}
 			<CarouselPrevious
+				key='previous'
 				aria-label='Предыдущий раздел'
 				className={cn(
 					ARROW,
@@ -136,6 +137,7 @@ export function CategoryCarousel({
 				<ArrowLeft aria-hidden='true' />
 			</CarouselPrevious>
 			<CarouselNext
+				key='next'
 				aria-label='Следующий раздел'
 				className={cn(
 					ARROW,

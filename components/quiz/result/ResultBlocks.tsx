@@ -13,6 +13,7 @@ import { CATEGORY_UI } from '@/lib/quiz/category-ui'
 import { ResultHero } from './ResultHero'
 import { cn } from '@/lib/utils'
 import { Bars, Gauge, Radar } from './charts'
+import styles from './ScaleChart.module.css'
 import { ScaleExplorer } from './ScaleExplorer'
 import { Timing } from './Timing'
 import { Comparison } from './Comparison'
@@ -198,7 +199,10 @@ export function ResultBlockView({
 			)
 		case 'scaleChart':
 			return (
-				<Section title={block.data.title}>
+				<Section
+					title={block.data.title}
+					className={block.data.chart === 'radar-bars' ? styles.combined : undefined}
+				>
 					{block.data.focusId ? (
 						<ScaleExplorer key={slug} data={block.data} />
 					) : (

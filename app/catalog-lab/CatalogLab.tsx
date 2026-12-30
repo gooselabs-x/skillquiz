@@ -107,7 +107,7 @@ export function CatalogLab({ cards }: { cards: QuizCard[] }) {
 						)
 				)}
 			</div>
-			<CatalogResults found={controls.found} view={controls.view} />
+			<CatalogResults found={controls.found} view={controls.view} query={controls.query.trim()} />
 		</>
 	)
 }
