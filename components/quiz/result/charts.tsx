@@ -1,5 +1,6 @@
 import type { GaugeData, ScaleChartData } from '@/lib/quiz/blocks'
 import type { Tone } from '@/lib/quiz/types'
+import { reviewAnchor } from '@/lib/quiz/result-navigation'
 import { cn } from '@/lib/utils'
 
 export const TONE_BG: Record<Tone, string> = {
@@ -57,13 +58,18 @@ export function Bars({ items }: { items: ScaleChartData['items'] }) {
 			{items.map(item => (
 				<li key={item.id}>
 					<div className='flex items-baseline justify-between gap-3 text-sm'>
-						<span className='font-medium'>{item.label}</span>
+						{item.reviewId ? (
+							<a href={`#${reviewAnchor(item.reviewId)}`}
+								className='cursor-pointer font-semibold text-ink underline underline-offset-4 hover:decoration-2'>
+								{item.label}<span aria-hidden='true'> ↓</span>
+							</a>
+						) : <span className='font-medium'>{item.label}</span>}
 						<span className='shrink-0 text-muted-foreground tabular-nums'>
 							{item.percent}%{item.level && ` · ${item.level}`}
 						</span>
 					</div>
 					<div className='mt-1.5 h-4 overflow-hidden rounded-full border bg-card'>
-						<div className='h-full border-r bg-primary' style={{ width: `${Math.max(2, item.percent)}%` }} />
+						{item.percent > 0 && <div className='h-full border-r bg-primary' style={{ width: `${item.percent}%` }} />}
 					</div>
 				</li>
 			))}
@@ -101,13 +107,13 @@ export function splitLabel(label: string): string[] {
 }
 
 /** Радар для 5+ шкал. Подписи снаружи, проценты под подписью */
-export function Radar({ items }: { items: ScaleChartData['items'] }) {
+export function Radar({ items, selectedId }: { items: ScaleChartData['items']; selectedId?: string }) {
 	const r = 92
-	const padY = 52
+	const padY = selectedId ? 30 : 52
 	const n = items.length
 	// Поле сбоку по самой длинной подписи: иначе «Чревоугодие» обрезается краем картинки.
 	// Буква полужирного шрифта 14px занимает не больше 9.5 единиц
-	const padX = Math.max(
+	const padX = selectedId ? 24 : Math.max(
 		100,
 		...items.map((it, i) => {
 			const side = Math.abs(Math.cos((Math.PI * 2 * i) / n - Math.PI / 2)) * r * 1.14
@@ -121,13 +127,13 @@ export function Radar({ items }: { items: ScaleChartData['items'] }) {
 		return [c.x + Math.cos(a) * r * v, c.y + Math.sin(a) * r * v] as const
 	}
 	const rings = [0.25, 0.5, 0.75, 1]
-	const poly = items.map((it, i) => point(i, Math.max(0.03, it.percent / 100)).join(',')).join(' ')
+	const poly = items.map((it, i) => point(i, it.percent / 100).join(',')).join(' ')
 	return (
 		<svg
 			viewBox={`0 0 ${2 * (r + padX)} ${2 * (r + padY)}`}
 			className='mx-auto w-full max-w-md'
 			role='img'
-			aria-label='Диаграмма шкал'
+			aria-label={selectedId ? items.map(x => `${x.label} — ${x.percent}%`).join(', ') : 'Диаграмма шкал'}
 		>
 			{rings.map(k => (
 				<polygon
@@ -140,21 +146,37 @@ export function Radar({ items }: { items: ScaleChartData['items'] }) {
 			))}
 			{items.map((_, i) => {
 				const [x, y] = point(i, 1)
-				return <line key={i} x1={c.x} y1={c.y} x2={x} y2={y} className='stroke-foreground/20' strokeWidth='1' />
+				const active = selectedId === items[i].id
+				return <line key={i} x1={c.x} y1={c.y} x2={x} y2={y}
+					className={active ? 'stroke-foreground' : 'stroke-foreground/20'}
+					strokeWidth={active ? 1.5 : 1} strokeDasharray={active ? '3 2' : undefined} />
 			})}
 			<polygon points={poly} className='fill-primary/60 stroke-foreground' strokeWidth='2.5' strokeLinejoin='round' />
 			{items.map((it, i) => {
-				const [x, y] = point(i, Math.max(0.03, it.percent / 100))
+				const [x, y] = point(i, it.percent / 100)
 				return <circle key={it.id} cx={x} cy={y} r='4' className='fill-foreground' />
 			})}
 			{items.map((it, i) => {
-				const [x, y] = point(i, 1.14)
+				const [x, y] = point(i, selectedId ? 1.18 : 1.14)
+				if (selectedId) {
+					const active = it.id === selectedId
+					const [cx, cy] = point(i, it.percent / 100)
+					return (
+						<g key={it.id}>
+							{active && <circle cx={cx} cy={cy} r='6' className='fill-primary stroke-foreground' strokeWidth='2.5' />}
+							<circle cx={x} cy={y} r='10' strokeWidth='1.25'
+								className={active ? 'fill-primary stroke-foreground' : 'fill-muted stroke-foreground/20'} />
+							<text x={x} y={y} dy='0.35em' fontSize='11' fontWeight='700' textAnchor='middle'
+								className={active ? 'fill-primary-foreground' : 'fill-foreground'}>{i + 1}</text>
+						</g>
+					)
+				}
 				const anchor = Math.abs(x - c.x) < 8 ? 'middle' : x > c.x ? 'start' : 'end'
 				const lines = splitLabel(it.label)
 				const top = y < c.y - 8
 				const startY = top ? y - lines.length * 15 : y + 4
 				return (
-					<text key={it.id} x={x} y={startY} textAnchor={anchor} className='fill-foreground text-[14px] font-semibold'>
+					<text key={it.id} x={x} y={startY} textAnchor={anchor} className='fill-foreground text-[0.875rem] font-semibold'>
 						{lines.map((l, k) => (
 							<tspan key={k} x={x} dy={k === 0 ? 0 : 15}>
 								{l}

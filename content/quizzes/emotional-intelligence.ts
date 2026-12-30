@@ -60,7 +60,15 @@ export default defineIndexQuiz({
 	disclaimer: 'psychology',
 	published: '2026-11-21',
 	updated: '2026-12-29',
+	exampleNote:
+		'Одно дело заметить раздражение собеседника, другое — подобрать слова в ответ. Посмотрите, [как вы реагируете на возражения клиента](/tests/sales-potential).',
 	indexLabel: 'Эмоциональный интеллект',
+	template: {
+		charts: [
+			{ title: 'Свои эмоции', view: 'bars', keys: ['awareness', 'control'] },
+			{ title: 'Общение с другими', view: 'bars', keys: ['empathy', 'relations'] }
+		]
+	},
 	scales: {
 		awareness: {
 			label: 'Самосознание',

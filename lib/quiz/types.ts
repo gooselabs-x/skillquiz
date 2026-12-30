@@ -63,6 +63,8 @@ export interface QuizMeta {
 	learn: string[]
 	/** Вводный текст на странице теста, абзацы */
 	intro: string[]
+	/** Разбор примера и ссылка на следующий тест */
+	exampleNote?: string
 	/** На чём основан тест и как считается результат */
 	method: string
 	faq: FaqItem[]
@@ -170,8 +172,29 @@ export interface TemplateOverride<
 	K extends string,
 	Slot extends string
 > {
+	/** При смене порядка перечисляются все оставшиеся слоты ровно по одному разу. */
+	order?: Slot[]
 	omit?: Omittable[]
 	add?: ExtraList<K, Slot>[]
+}
+
+export type ChartView = 'bars' | 'radar' | 'radar-bars'
+
+/** Группы делят один набор шкал между графиками без повторного подсчёта. */
+export interface ChartGroup<Key extends string> {
+	title: string
+	view: ChartView
+	keys: NoInfer<Key>[]
+}
+
+type ChartTemplate<Key extends string> = {
+	charts?: ChartGroup<Key>[]
+}
+
+export interface ScaleGuide<Key extends string> {
+	pattern: 'guide'
+	title: string
+	priority: NoInfer<Key>
 }
 
 /* Слоты шаблонов по видам. Порядок и состав — в lib/quiz/templates.ts */
@@ -212,6 +235,7 @@ export type TypologySlot =
 	| 'comparison'
 	| 'disclaimer'
 export type KnowledgeSlot =
+	| 'timing'
 	| 'hero'
 	| 'gauge'
 	| 'description'
@@ -239,10 +263,20 @@ export interface ScoredOption {
 	score: number
 }
 
-export interface LevelQuestion {
+/** Текст нужен и для заданий без видимых подписей (диктор, разбор и PDF).
+ * Оформление вопроса и ответов выбирается независимо от подсчёта баллов. */
+export type QuestionContent<Option = string> = {
 	text: string
-	options: ScoredOption[]
-}
+	options: Option[]
+} & (
+	| { promptLayout?: 'text'; figure?: never }
+	| { promptLayout?: 'image' | 'image-text'; figure: Figure }
+) & (
+	| { answerLayout?: 'faces' | 'chips' | 'list'; optionFigures?: never }
+	| { answerLayout?: 'image' | 'image-text'; optionFigures: Figure[] }
+)
+
+export type LevelQuestion = QuestionContent<ScoredOption>
 
 export type LevelOmittable = 'comparison' | 'gauge'
 
@@ -267,10 +301,7 @@ export interface PointsOption<S extends string> {
 	points: Partial<Record<S, number>>
 }
 
-export interface PointsQuestion<S extends string> {
-	text: string
-	options: PointsOption<S>[]
-}
+export type PointsQuestion<S extends string> = QuestionContent<PointsOption<S>>
 
 /* ------------------------------------------------------------------ */
 /* index: несколько шкал-компонентов + общий индекс                     */
@@ -288,7 +319,9 @@ export interface IndexQuiz<S extends string = string, B extends string = string>
 	questions: PointsQuestion<S>[]
 	/** Уровни общего индекса в процентах 0–100 */
 	bands: Record<B, OutcomeBand>
-	template?: TemplateOverride<IndexOmittable, B, IndexSlot>
+	template?:
+		| (TemplateOverride<IndexOmittable, B, IndexSlot> & ChartTemplate<S> & { pattern?: 'index' })
+		| (TemplateOverride<Exclude<IndexOmittable, 'scaleChart'>, B, Exclude<IndexSlot, 'scaleDetails' | 'strengths'>> & ScaleGuide<S>)
 }
 
 /* ------------------------------------------------------------------ */
@@ -306,7 +339,7 @@ export interface ProfileQuiz<S extends string = string> extends QuizMeta {
 	profileSummary: string
 	scales: Record<S, ScaleDef>
 	questions: PointsQuestion<S>[]
-	template?: TemplateOverride<ProfileOmittable, S, ProfileSlot>
+	template?: TemplateOverride<ProfileOmittable, S, ProfileSlot> & ChartTemplate<S>
 }
 
 /* ------------------------------------------------------------------ */
@@ -347,25 +380,19 @@ export interface TypologyQuiz<T extends string = string> extends QuizMeta {
 	 * Должен перечислять все типы.
 	 */
 	tieOrder: T[]
-	template?: TemplateOverride<TypologyOmittable, T, TypologySlot>
+	template?: TemplateOverride<TypologyOmittable, T, TypologySlot> & ChartTemplate<T>
 }
 
 /* ------------------------------------------------------------------ */
 /* knowledge: правильные ответы, процент верных                         */
 /* ------------------------------------------------------------------ */
 
-export interface KnowledgeQuestion<Tp extends string> {
-	text: string
-	options: string[]
+export type KnowledgeQuestion<Tp extends string> = QuestionContent & {
 	/** Индекс правильного варианта */
 	correct: number
 	/** Разбор: почему верен именно этот ответ */
 	explanation: string
 	topic: Tp
-	/** Рисунок к заданию */
-	figure?: Figure
-	/** Варианты-рисунки, по одному на каждый пункт options */
-	optionFigures?: Figure[]
 }
 
 export type KnowledgeOmittable = 'comparison' | 'topics'
@@ -379,11 +406,15 @@ export interface KnowledgeTopic {
 export interface KnowledgeQuiz<Tp extends string = string, B extends string = string>
 	extends QuizMeta {
 	kind: 'knowledge'
+	timing?: 'iq'
 	topics: Record<Tp, KnowledgeTopic>
 	questions: KnowledgeQuestion<Tp>[]
 	/** Уровни по проценту верных ответов */
 	bands: Record<B, OutcomeBand>
-	template?: TemplateOverride<KnowledgeOmittable, B, KnowledgeSlot>
+	template?: TemplateOverride<KnowledgeOmittable, B, KnowledgeSlot> & ChartTemplate<Tp> & {
+		/** По умолчанию задания с рисунками группируются по темам. */
+		pattern?: 'knowledge' | 'byTopic'
+	}
 }
 
 /* ------------------------------------------------------------------ */
@@ -396,10 +427,8 @@ export interface ValueOption {
 	value: number
 }
 
-export interface CalculatorQuestion<V extends string> {
-	text: string
+export type CalculatorQuestion<V extends string> = QuestionContent<ValueOption> & {
 	variable: V
-	options: ValueOption[]
 }
 
 export interface CalculatorPart<V extends string> {

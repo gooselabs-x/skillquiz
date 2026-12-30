@@ -72,6 +72,8 @@ export default defineIndexQuiz({
 	disclaimer: 'psychology',
 	published: '2026-11-21',
 	updated: '2026-12-29',
+	exampleNote:
+		'После отказа клиента бывает трудно вернуться к следующему разговору. О том, что помогает восстановиться после неудачи, спрашивает [тест на стрессоустойчивость](/tests/mental-resilience).',
 	indexLabel: 'Потенциал в продажах',
 	scales: {
 		contact: {

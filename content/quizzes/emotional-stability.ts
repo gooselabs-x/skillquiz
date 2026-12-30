@@ -63,6 +63,8 @@ export default defineIndexQuiz({
 	disclaimer: 'psychology',
 	published: '2026-11-21',
 	updated: '2026-12-29',
+	exampleNote:
+		'Сравните две ситуации, когда пришлось ждать ответа и когда планы внезапно изменились. Скорость первой реакции можно отдельно оценить в [тесте на темперамент](/tests/temperament).',
 	indexLabel: 'Эмоциональная устойчивость',
 	scales: {
 		stress: {

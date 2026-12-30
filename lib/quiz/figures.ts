@@ -1,7 +1,6 @@
 /**
- * Рисунки к заданиям. Фигура описана данными и рисуется кодом
- * (components/quiz/FigureView.tsx), поэтому картинок в public нет,
- * а правильность вариантов проверяется тестом (test/quiz/iq.test.ts).
+ * Рисунки к заданиям. Поддерживаются локальные изображения и SVG,
+ * которые строит FigureView. Геометрию проверяет test/quiz/iq.test.ts.
  */
 
 export type ShapeKind =
@@ -29,6 +28,7 @@ export type Cell2 = [number, number]
 export type Cube = [number, number, number]
 
 export type Figure =
+	| { type: 'image'; src: string; alt: string; width: number; height: number }
 	/** Одна клетка матрицы */
 	| { type: 'cell'; shapes: FigureShape[] }
 	/** Матрица 3 × 3: восемь клеток, девятая со знаком вопроса */

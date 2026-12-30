@@ -77,6 +77,8 @@ export default defineIndexQuiz({
 	disclaimer: 'psychology',
 	published: '2026-12-25',
 	updated: '2026-12-29',
+	exampleNote:
+		'Вспомните, как вы справляетесь с разногласиями о совместных планах. Если разговор быстро переходит на повышенные тона, посмотрите [разбор реакций на гнев](/tests/aggression).',
 	indexLabel: 'Умение любить',
 	scales: {
 		interest: {

@@ -53,6 +53,9 @@ export default defineTypologyQuiz({
 	],
 	disclaimer: 'psychology',
 	published: '2026-11-21',
+	updated: '2026-12-29',
+	exampleNote:
+		'Одно дело выбирать маршрут поездки, другое — решать, какую сумму вы готовы потерять. Для денежных решений есть [тест на финансовый риск](/tests/risk-profile).',
 	typeLabel: 'Ваш стиль принятия решений',
 	tieOrder: ['analytical', 'intuitive', 'directive', 'conceptual'],
 	types: {

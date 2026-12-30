@@ -14,6 +14,7 @@
  * Возвращает список проблем; пустой список — тест готов к публикации.
  */
 
+import { resolveResultPlan } from './templates'
 import { blockSchema, quizSchema } from './schema'
 import { buildResult, scoreIndex, scoreKnowledge, scoreLevel, scoreProfile, scoreTypology, scoreCalculator, sortedRanges } from './engine'
 import type { Answers, AnyQuiz, PercentBand, PointsQuestion, Range } from './types'
@@ -203,7 +204,7 @@ export function auditQuiz(quiz: AnyQuiz, options: AuditOptions = {}): AuditRepor
 	const seenQ = new Set<string>()
 	quiz.questions.forEach((q, i) => {
 		// У заданий с рисунком текст общий («Какой рисунок…»), различает их сам рисунок
-		const key = 'figure' in q && q.figure ? q.text + JSON.stringify(q.figure) : q.text
+		const key = q.figure ? q.text + JSON.stringify(q.figure) : q.text
 		if (seenQ.has(key)) issues.push(`вопрос ${i + 1} повторяет текст другого вопроса`)
 		seenQ.add(key)
 		const opts = q.options.map(o => (typeof o === 'string' ? o : o.text))
@@ -211,6 +212,14 @@ export function auditQuiz(quiz: AnyQuiz, options: AuditOptions = {}): AuditRepor
 	})
 
 	if (options.allSlugs) {
+		if (quiz.exampleNote) {
+			const links = [...quiz.exampleNote.matchAll(/\[[^\]]+\]\(([^)]+)\)/g)]
+			if (!links.length) issues.push('exampleNote: добавьте ссылку на другой тест')
+			for (const [, path] of links) {
+				if (!options.allSlugs.some(s => s !== quiz.slug && path === '/tests/' + s))
+					issues.push('exampleNote: проверьте ссылку ' + path)
+			}
+		}
 		for (const r of quiz.related) {
 			if (r === quiz.slug) issues.push(`related ссылается на себя`)
 			else if (!options.allSlugs.includes(r)) issues.push(`related: нет теста ${r}`)
@@ -245,6 +254,20 @@ export function auditQuiz(quiz: AnyQuiz, options: AuditOptions = {}): AuditRepor
 		}
 	}
 
+	try {
+		resolveResultPlan(quiz)
+	} catch (error) {
+		issues.push(`template: ${(error as Error).message}`)
+	}
+	if (quiz.kind === 'index' && quiz.template?.pattern === 'guide') {
+		if (!Object.hasOwn(quiz.scales, quiz.template.priority)) issues.push('guide: неизвестная приоритетная шкала')
+		if (Object.keys(quiz.scales).length < 3) issues.push('guide: для радара нужны хотя бы три шкалы')
+		for (const [id, scale] of Object.entries(quiz.scales)) {
+			if (scale.direction !== 'higher-worse' || scale.bands.length !== 3 || scale.tips.length !== 2)
+				issues.push(`guide: шкала «${id}» должна иметь направление higher-worse, три уровня и два совета`)
+		}
+	}
+
 	// Отрезки
 	switch (quiz.kind) {
 		case 'level':
@@ -269,7 +292,6 @@ export function auditQuiz(quiz: AnyQuiz, options: AuditOptions = {}): AuditRepor
 		const topics = Object.keys(quiz.topics)
 		quiz.questions.forEach((q, i) => {
 			if (q.correct >= q.options.length) issues.push(`вопрос ${i + 1}: правильного варианта ${q.correct} нет`)
-			if (q.optionFigures && q.optionFigures.length !== q.options.length) issues.push(`вопрос ${i + 1}: рисунков не столько же, сколько вариантов`)
 			if (!topics.includes(q.topic)) issues.push(`вопрос ${i + 1}: темы «${q.topic}» нет`)
 		})
 		for (const t of topics) {

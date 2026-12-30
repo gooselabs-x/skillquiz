@@ -11,30 +11,28 @@ import {
 import type { CategoryId } from './categories'
 
 /**
- * Внешний вид раздела: иконка, узор, цвет и фигура для шапки каталога.
+ * Внешний вид раздела: иконка, цвет и фигура для шапки каталога.
  * На страницах разделов, тестов и результатов этот же цвет задаёт акцент кнопок.
  */
 export const CATEGORY_UI: Record<
 	CategoryId,
-	{ icon: LucideIcon; pattern: number; color: string; figure: string }
+	{ icon: LucideIcon; color: string; figure: string }
 > = {
-	personality: { figure: 'trefoil', icon: Dna, pattern: 3, color: '#C9B6FF' },
-	emotions: { figure: 'wave', icon: Waves, pattern: 0, color: '#9ADCFF' },
+	personality: { figure: 'trefoil', icon: Dna, color: '#C9B6FF' },
+	emotions: { figure: 'wave', icon: Waves, color: '#9ADCFF' },
 	relationships: {
 		figure: 'links',
 		icon: HeartHandshake,
-		pattern: 6,
 		color: '#FFB0CF'
 	},
-	career: { figure: 'star', icon: Briefcase, pattern: 4, color: '#FF9138' },
-	thinking: { figure: 'knot', icon: Brain, pattern: 1, color: '#9CE6C3' },
+	career: { figure: 'star', icon: Briefcase, color: '#FF9138' },
+	thinking: { figure: 'knot', icon: Brain, color: '#9CE6C3' },
 	productivity: {
 		figure: 'infinity',
 		icon: Clock,
-		pattern: 5,
 		color: '#FF9E7D'
 	},
-	finance: { figure: 'curl', icon: Banknote, pattern: 2, color: '#CBE56B' }
+	finance: { figure: 'curl', icon: Banknote, color: '#CBE56B' }
 }
 
 /** Жёлтый со знака: для страниц без раздела */

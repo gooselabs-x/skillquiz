@@ -16,7 +16,12 @@
 	],
 	"scripts": {
 		"dev": "next dev",
-		"build": "pnpm validate:quizzes && pnpm blog:check && next build",
+		"build": "pnpm validate:quizzes && pnpm seo:images && pnpm blog:check && next build",
+		"seo:images": "tsx scripts/seo-images.tsx",
+		"seo:covers": "tsx scripts/quiz-covers.tsx",
+		"seo:map": "python3 scripts/seo-map.py",
+		"results:map": "tsx scripts/result-map.ts",
+		"results:gallery": "tsx scripts/result-gallery/build.ts",
 		"blog:new": "tsx scripts/blog.ts new",
 		"blog:prepare": "tsx scripts/blog.ts prepare",
 		"blog:check": "tsx scripts/blog.ts check",

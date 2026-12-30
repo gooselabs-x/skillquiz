@@ -64,6 +64,8 @@ export default defineIndexQuiz({
 	disclaimer: 'psychology',
 	published: '2026-11-21',
 	updated: '2026-12-29',
+	exampleNote:
+		'Вспомните, когда вы чаще открываете ленту — в паузах или при первом затруднении. Как вы переносите такие моменты, можно разобрать в [тесте на эмоциональную устойчивость](/tests/emotional-stability).',
 	indexLabel: 'Контроль над стимулами',
 	scales: {
 		screen: {

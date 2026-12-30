@@ -19,6 +19,15 @@ for (const quiz of QUIZZES) {
 		if (quiz.slug === 'stress-level') await page.screenshot({ path: shot(info, 'quiz-start') })
 
 		await press(info, page.getByTestId('quiz-begin'))
+		const timer = page.getByTestId('quiz-timer')
+		if (quiz.slug === 'iq') {
+			await expect(timer).toBeVisible()
+			await expect(timer).not.toHaveText('00:00')
+			await page.screenshot({ path: shot(info, 'iq-timer') })
+			await page.reload()
+			await expect(timer).toHaveText(/^[0-9]+:[0-9]{2}$/)
+			await expect(timer).not.toHaveText('00:00')
+		} else await expect(timer).toHaveCount(0)
 		const total = quiz.questions.length
 		const rnd = (i: number) => (i * 7 + quiz.slug.length) % quiz.questions[i].options.length
 
@@ -52,6 +61,11 @@ for (const quiz of QUIZZES) {
 		await page.waitForURL(new RegExp(`/tests/${quiz.slug}/result/a[0-9a-z]+$`), { timeout: 30_000 })
 		const hero = page.getByTestId('result-hero')
 		await expect(hero).toBeVisible()
+		const duration = page.getByTestId('result-duration')
+		if (quiz.slug === 'iq') {
+			await expect(duration).toHaveText(/^\d+:\d{2}$/)
+			await expect(duration).not.toHaveText('00:00')
+		} else await expect(duration).toHaveCount(0)
 		await expect(page.getByTestId('result-saved')).toBeVisible()
 		await expect(page.getByTestId('result-blocks').locator('[data-block]')).not.toHaveCount(0)
 		if (quiz.kind !== 'knowledge') await expect(page.getByTestId('result-disclaimer')).toBeVisible()
@@ -71,11 +85,14 @@ for (const quiz of QUIZZES) {
 		expect(buf.length).toBeGreaterThan(10 * 1024)
 		const { text } = await pdfParse(buf)
 		expect(text).toMatch(/[а-яё]{4,}/i)
-		const heroTitle = (await hero.locator('p').nth(1).innerText()).split(/\s+/)[0]
+		if (quiz.slug === 'iq') expect(text.replace(/\s/g, '')).toContain(await duration.innerText())
+		const heroTitle = (await hero.getByRole('heading', { level: 1 }).innerText()).split(/\s+/)[0]
 		expect(text.replace(/\s+/g, ' ')).toContain(heroTitle)
 
 		// Шаринг: ссылки на соцсети ведут на адрес результата, копирование работает
 		const url = page.url()
+		await press(info, page.getByTestId('share-open'))
+		await expect(page.getByTestId('share-copy')).toBeVisible()
 		const shareUrl = encodeURIComponent(`${SITE_URL}${new URL(url).pathname}`)
 		expect(await page.getByTestId('share-telegram').getAttribute('href')).toContain(shareUrl)
 		await expect(page.getByTestId('share-vk')).toHaveAttribute('href', /vk\.com\/share\.php/)
@@ -90,6 +107,7 @@ for (const quiz of QUIZZES) {
 		await prepare(fresh)
 		await fresh.goto(url)
 		await expect(fresh.getByTestId('result-hero')).toHaveText(heroText)
+		if (quiz.slug === 'iq') await expect(fresh.getByTestId('result-duration')).toHaveText(await duration.innerText())
 		await fresh.close()
 
 		const goals = await page.evaluate(() => (window as unknown as { __goals?: Array<{ goal: string }> }).__goals?.map(g => g.goal) ?? [])

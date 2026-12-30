@@ -74,6 +74,8 @@ export default defineIndexQuiz({
 	disclaimer: 'psychology',
 	published: '2026-12-25',
 	updated: '2026-12-29',
+	exampleNote:
+		'За высоким баллом по шкале гнева могут стоять разные реакции, от резкого ответа до молчаливой обиды. Их можно сравнить в [тесте на агрессию](/tests/aggression).',
 	indexLabel: 'Общая греховность',
 	scales: {
 		pride: {

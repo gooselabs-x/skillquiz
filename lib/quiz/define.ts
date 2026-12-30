@@ -65,6 +65,8 @@ export const AGREE_5 = [
 	'Полностью согласен'
 ] as const
 
+export const AGREE_4 = [AGREE_5[0], AGREE_5[1], AGREE_5[3], AGREE_5[4]] as const
+
 /** Частота */
 export const FREQUENCY_5 = ['Никогда', 'Редко', 'Иногда', 'Часто', 'Почти всегда'] as const
 

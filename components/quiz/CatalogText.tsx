@@ -26,9 +26,9 @@ interface Props extends CatalogSection {
 }
 
 const LINK =
-	'font-semibold text-ink underline decoration-primary decoration-[3px] underline-offset-4 hover:decoration-ink'
+	'font-semibold text-ink underline decoration-primary decoration-[0.1875rem] cursor-pointer underline-offset-4 hover:decoration-ink'
 
-function RichText({ text }: { text: string }) {
+export function RichText({ text }: { text: string }) {
 	return text.split(/(\[[^\]]+\]\([^)]+\))/).map((part, i) => {
 		const link = /^\[([^\]]+)\]\(([^)]+)\)$/.exec(part)
 		return link ? (
@@ -61,7 +61,7 @@ function TextSection({ id, heading, paragraphs }: CatalogSection & { id: string 
 /** Текст под карточками каталога: с чего начать, подбор по ситуации, вопросы, статьи и соседние разделы */
 export function CatalogText({ heading, paragraphs, faq, slugs, choose, sections = [], next }: Props) {
 	const posts = getAllPosts()
-		.map(p => ({ p, hits: p.tests.filter(t => slugs.includes(t)).length }))
+		.map(p => ({ p, hits: p.tests.filter(t => slugs.includes(t)).length * 5 + p.moreTests.filter(t => slugs.includes(t)).length }))
 		.filter(x => x.hits > 0)
 		.sort((a, b) => b.hits - a.hits)
 		.slice(0, 3)

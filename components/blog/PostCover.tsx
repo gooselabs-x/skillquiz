@@ -5,6 +5,7 @@ import { cn, formatDate } from '@/lib/utils'
 
 type Props = {
 	src?: string
+	alt: string
 	className?: string
 	sizes?: string
 	/** Обложка на первом экране: грузится сразу и раньше остальных картинок */
@@ -15,6 +16,7 @@ type Props = {
 
 export function PostCover({
 	src,
+	alt,
 	className,
 	date,
 	category,
@@ -31,7 +33,7 @@ export function PostCover({
 			{src ? (
 				<Image
 					src={src}
-					alt=''
+					alt={alt}
 					fill
 					sizes={sizes}
 					className='object-cover'

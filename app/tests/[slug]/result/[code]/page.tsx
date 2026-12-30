@@ -1,11 +1,14 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeft, ArrowDown, RotateCcw } from 'lucide-react'
 import { SavedNote } from '@/components/account/SavedNote'
 import { Breadcrumbs } from '@/components/seo/Breadcrumbs'
 import { QuizCard } from '@/components/quiz/QuizCard'
 import { ResultBlocks } from '@/components/quiz/result/ResultBlocks'
+import { Button } from '@/components/gooseui/button'
+import { ResultStats } from '@/components/quiz/result/Comparison'
+import { ResultLinkItem } from '@/components/quiz/result/ResultLinkItem'
 import { ResultActions } from '@/components/quiz/result/ResultActions'
 import { AdSection } from '@/components/ads'
 import { QuizShell } from '@/components/layout/QuizShell'
@@ -13,7 +16,8 @@ import { getQuiz, getRelatedCards } from '@/lib/quiz/catalog'
 import { CATEGORIES } from '@/lib/quiz/categories'
 import { decodeAnswers } from '@/lib/quiz/codec'
 import { buildResult, resultHeadline } from '@/lib/quiz/engine'
-import { getAllPosts } from '@/lib/api'
+import { resultSections } from '@/lib/quiz/result-navigation'
+import { quizPosts } from '@/lib/seo/related'
 import { NOINDEX } from '@/lib/seo/noindex'
 import { SITE } from '@/lib/site'
 
@@ -26,7 +30,11 @@ function load(slug: string, code: string) {
 	return { quiz, result: buildResult(quiz, answers) }
 }
 
-function headlineText(h: { eyebrow: string; title: string; value: string | null }) {
+function headlineText(h: {
+	eyebrow: string
+	title: string
+	value: string | null
+}) {
 	return h.value ? `${h.title} (${h.value})` : h.title
 }
 
@@ -61,8 +69,11 @@ export default async function ResultPage({ params }: Props) {
 	const h = resultHeadline(result)
 	const url = `${SITE.url}/tests/${slug}/result/${code}`
 	const related = getRelatedCards(quiz, 4)
-	const posts = getAllPosts().filter(p => p.tests.includes(quiz.slug)).slice(0, 3)
+	const posts = quizPosts(quiz)
 	const category = CATEGORIES[quiz.category]
+	const sections = resultSections(result.blocks)
+	if (related.length)
+		sections.push({ href: '#res-related', label: 'Ещё тесты' })
 
 	return (
 		<main data-page-accent={quiz.category}>
@@ -78,26 +89,72 @@ export default async function ResultPage({ params }: Props) {
 			<QuizShell category={quiz.category} slug={quiz.slug}>
 				<Link
 					href={`/tests/${quiz.slug}`}
-					className='inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground'
+					className='inline-flex cursor-pointer items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground'
 				>
 					<ArrowLeft className='h-4 w-4' aria-hidden='true' />
 					{quiz.title}
 				</Link>
-				<h1 className='mt-2 text-3xl leading-tight sm:text-4xl'>Ваш результат</h1>
-
-				<div className='mt-6'>
-					<ResultBlocks blocks={result.blocks} code={code} category={quiz.category} slug={quiz.slug} />
+				<div className='mt-4'>
+					<ResultStats
+						key={`${slug}-${code}`}
+						quiz={slug}
+						code={code}
+						enabled={result.blocks.some(b => b.type === 'comparison' || b.type === 'timing')}
+					>
+						<ResultBlocks
+							blocks={result.blocks}
+							category={quiz.category}
+							slug={quiz.slug}
+							afterHero={
+								<div className='border-t p-4 sm:px-8 sm:py-5' data-no-print>
+									<div className='flex flex-wrap items-center justify-between gap-x-6 gap-y-2'>
+										<ResultActions
+											result={result}
+											quizTitle={quiz.title}
+											url={url}
+											shareText={`Мой результат в тесте «${quiz.title}» — ${headlineText(h)}`}
+										/>
+										<nav
+											aria-label='Перейти к разделу результата'
+											className='flex flex-wrap gap-x-4'
+										>
+											{sections.map(({ href, label }) => (
+												<a
+													key={href}
+													href={href}
+													className='inline-flex min-h-10 cursor-pointer items-center gap-1 text-sm font-semibold text-ink hover:underline'
+												>
+													{label}
+													<ArrowDown aria-hidden='true' className='size-3.5' />
+												</a>
+											))}
+										</nav>
+									</div>
+									<SavedNote quiz={quiz.slug} code={code} />
+								</div>
+							}
+						/>
+					</ResultStats>
 				</div>
 
-				<SavedNote quiz={quiz.slug} code={code} />
-
-				<div className='mt-5'>
-					<ResultActions
-						result={result}
-						quizTitle={quiz.title}
-						url={url}
-						shareText={`Мой результат в тесте «${quiz.title}»: ${headlineText(h)}`}
-					/>
+				<div className='mt-5 flex flex-wrap gap-3' data-no-print>
+					<Button
+						asChild
+						variant='outline'
+						className='h-11 bg-card font-semibold'
+					>
+						<Link href={`/tests/${quiz.slug}?restart=1`} data-testid='restart'>
+							<RotateCcw className='size-4' />
+							Пройти заново
+						</Link>
+					</Button>
+					<Button
+						asChild
+						variant='ghost'
+						className='h-11 font-semibold text-ink'
+					>
+						<a href='#result-hero-0'>К итогу ↑</a>
+					</Button>
 				</div>
 
 				<AdSection place='content-mobile' />
@@ -109,11 +166,19 @@ export default async function ResultPage({ params }: Props) {
 						</h2>
 						<ul className='mt-4 space-y-3'>
 							{posts.map(p => (
-								<li key={p.slug}>
-									<Link href={`/blog/${p.slug}`} className='font-semibold text-ink underline decoration-primary decoration-[3px] underline-offset-4 hover:decoration-ink'>
+								<ResultLinkItem
+									key={p.slug}
+									quiz={slug}
+									destination={p.slug}
+									goal='result_article'
+								>
+									<Link
+										href={`/blog/${p.slug}`}
+										className='cursor-pointer font-semibold text-ink underline decoration-primary decoration-[0.1875rem] underline-offset-4 hover:decoration-ink'
+									>
 										{p.title}
 									</Link>
-								</li>
+								</ResultLinkItem>
 							))}
 						</ul>
 					</section>
@@ -122,14 +187,24 @@ export default async function ResultPage({ params }: Props) {
 
 			{related.length > 0 && (
 				<section className='container pt-10 pb-6' aria-labelledby='res-related'>
-					<h2 id='res-related' className='text-2xl sm:text-3xl'>
+					<h2
+						id='res-related'
+						className='scroll-mt-[calc(var(--chrome-h,4rem)+1rem)] text-2xl sm:text-3xl'
+					>
 						Что пройти дальше
 					</h2>
-					<div className='mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4'>
+					<ul className='mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4'>
 						{related.map(r => (
-							<QuizCard key={r.slug} quiz={r} />
+							<ResultLinkItem
+								key={r.slug}
+								quiz={slug}
+								destination={r.slug}
+								goal='result_next_test'
+							>
+								<QuizCard quiz={r} />
+							</ResultLinkItem>
 						))}
-					</div>
+					</ul>
 				</section>
 			)}
 		</main>

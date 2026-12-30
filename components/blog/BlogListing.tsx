@@ -13,7 +13,7 @@ import styles from './BlogListing.module.css'
 
 type ListItem = Pick<
 	Post,
-	'slug' | 'title' | 'excerpt' | 'date' | 'coverImage'
+	'slug' | 'title' | 'excerpt' | 'date' | 'coverImage' | 'coverAlt'
 > & {
 	category?: CategoryId
 	minutes: number
@@ -151,6 +151,7 @@ export function BlogListing({
 							key={post.slug}
 							{...post}
 							cover={post.coverImage}
+							coverAlt={post.coverAlt}
 							first={index === 0}
 							category={categories.find(c => c.id === post.category)}
 							sizes='(min-width: 90rem) 27.5rem, (min-width: 64rem) calc((100vw - 7rem) / 3), (min-width: 40rem) calc(50vw - 2.25rem), calc(100vw - 2rem)'

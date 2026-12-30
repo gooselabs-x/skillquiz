@@ -52,6 +52,19 @@ function checkPost(post: Post, posts: Post[]) {
 		errors.push('Проверьте даты публикации и обновления')
 	if (coverImage !== coverPath(slug))
 		errors.push(`Ожидается обложка ${coverPath(slug)}`)
+	if (!post.coverAlt.trim() || !post.author.name?.trim())
+		errors.push('Укажите автора и описание обложки')
+	if (
+		new Set(post.related).size !== post.related.length ||
+		post.related.some(id => id === slug || !posts.some(p => p.slug === id))
+	)
+		errors.push('Проверьте список связанных статей')
+	const allTests = [...tests, ...post.moreTests]
+	if (
+		new Set(allTests).size !== allTests.length ||
+		post.moreTests.some(id => !getQuiz(id))
+	)
+		errors.push('Проверьте дополнительные тесты')
 	if (!tests.length || new Set(tests).size !== tests.length)
 		errors.push('Заполните tests без повторов')
 	for (const id of tests)
@@ -62,6 +75,14 @@ function checkPost(post: Post, posts: Post[]) {
 	if (!tree.children.some(n => n.type === 'heading' && n.depth === 2))
 		errors.push('Нужны подзаголовки второго уровня')
 	visit(tree, node => {
+		if (
+			node.type === 'image' &&
+			(!node.alt?.trim() ||
+				!/^\/images\/blog\/[a-z0-9-]+\.webp$/.test(node.url) ||
+				(node.url !== `/images/blog/${slug}-steps.webp` &&
+					!existsSync('public' + node.url)))
+		)
+			errors.push('Проверьте изображение и alt ' + node.url)
 		if (node.type === 'html' || (node.type === 'heading' && node.depth === 1))
 			errors.push('Уберите HTML и H1 из Markdown')
 		if (node.type === 'link' || node.type === 'definition') {
@@ -96,6 +117,11 @@ async function main() {
 		for (const post of posts) {
 			checkPost(post, posts)
 			const file = `public${post.coverImage}`
+			if (
+				post.content.includes(`/images/blog/${post.slug}-steps.webp`) &&
+				!existsSync(`public/images/blog/${post.slug}-steps.webp`)
+			)
+				throw new Error('Сначала выполните pnpm seo:images')
 			const meta = await sharp(file).metadata()
 			if (meta.format !== 'webp' || meta.width !== 1600 || meta.height !== 900)
 				throw new Error(`${file} должен быть WebP 1600×900`)
@@ -129,6 +155,9 @@ Large candid black and white photographic cutout of a fictional adult interactin
 			`---
 title: 'TODO'
 coverImage: '${coverPath(slug)}'
+coverAlt: ${JSON.stringify(scene.join(' '))}
+related: []
+moreTests: []
 excerpt: 'TODO'
 date: '${today}'
 tests: ['${quiz.slug}']

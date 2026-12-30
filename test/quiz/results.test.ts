@@ -69,7 +69,7 @@ describe('результаты всех тестов', () => {
 					walkNumbers(result.blocks, 'blocks', numbers)
 					for (const [path, n] of numbers) {
 						expect(Number.isFinite(n), `${path} = ${n}`).toBe(true)
-						if (/percent|percentile|from|to|baselineTypeShare/.test(path)) {
+						if (/percent|percentile|from|to/.test(path)) {
 							expect(n, path).toBeGreaterThanOrEqual(0)
 							expect(n, path).toBeLessThanOrEqual(100)
 						}

@@ -72,7 +72,9 @@ export default defineKnowledgeQuiz({
 		'decision-making'
 	],
 	published: '2026-11-21',
-	updated: '2026-12-22',
+	updated: '2026-12-29',
+	exampleNote:
+		'Если вы умеете считать проценты по кредиту, попробуйте применить этот навык к своему проекту. Как вы оцениваете расходы и ищете клиентов, покажет [тест на предпринимательские способности](/tests/entrepreneurship).',
 	topics: {
 		interest: {
 			label: 'Проценты и инфляция',

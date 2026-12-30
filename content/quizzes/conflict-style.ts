@@ -53,7 +53,9 @@ export default defineTypologyQuiz({
 	],
 	disclaimer: 'psychology',
 	published: '2026-11-21',
-	updated: '2026-12-22',
+	updated: '2026-12-29',
+	exampleNote:
+		'В семейном споре и на работе вы можете вести себя по-разному. Сравнить, как вы принимаете решения за команду, поможет [тест на стиль управления](/tests/management-style).',
 	typeLabel: 'Ваш стиль в конфликте',
 	tieOrder: [
 		'collaborating',

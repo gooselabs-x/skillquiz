@@ -77,6 +77,8 @@ export default defineIndexQuiz({
 	disclaimer: 'psychology',
 	published: '2026-12-25',
 	updated: '2026-12-29',
+	exampleNote:
+		'Если чаще всего вы замечаете за собой резкие слова в спорах, попробуйте разобрать, [как вы отстаиваете свою позицию](/tests/communication-style).',
 	indexLabel: 'Уровень агрессии',
 	scales: {
 		physical: {

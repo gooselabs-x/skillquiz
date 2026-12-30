@@ -68,11 +68,13 @@ export default defineKnowledgeQuiz({
 	related: [
 		'decision-making',
 		'financial-literacy',
-		'creativity',
+		'iq',
 		'social-intelligence'
 	],
 	published: '2026-11-21',
-	updated: '2026-12-22',
+	updated: '2026-12-29',
+	exampleNote:
+		'Вспомните, как вы реагируете на новость о резком падении цены. Свою готовность к потерям можно оценить в [тесте на риск-профиль](/tests/risk-profile).',
 	topics: {
 		info: {
 			label: 'Сбор информации',

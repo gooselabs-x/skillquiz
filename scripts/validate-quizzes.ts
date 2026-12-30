@@ -2,6 +2,8 @@
  * Проверка всех тестов перед сборкой (pnpm build запускает его первым).
  * Падает с кодом 1, если у любого теста есть проблемы аудита.
  */
+import { existsSync } from 'node:fs'
+import { join } from 'node:path'
 import { QUIZZES } from '../content/quizzes'
 import { PLANNED_SLUGS } from '../content/quizzes/slugs'
 import { auditQuiz } from '../lib/quiz/audit'
@@ -23,6 +25,13 @@ const byKind: Record<string, number> = {}
 for (const quiz of QUIZZES) {
 	const { issues, witnesses } = auditQuiz(quiz, { allSlugs: slugs })
 	byKind[quiz.kind] = (byKind[quiz.kind] ?? 0) + 1
+	quiz.questions.forEach((question, i) => {
+		for (const figure of [question.figure, ...(question.optionFigures ?? [])]) {
+			if (figure?.type === 'image' && !existsSync(join('public', figure.src))) {
+				issues.push(`вопрос ${i + 1}: нет файла public${figure.src}`)
+			}
+		}
+	})
 	if (issues.length) {
 		failed++
 		console.error(`✗ ${quiz.slug}`)

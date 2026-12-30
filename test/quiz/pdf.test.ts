@@ -1,33 +1,49 @@
 import { describe, expect, it } from 'vitest'
-import { readFileSync } from 'fs'
-import { join } from 'path'
+import { pdfAssets } from '@/scripts/result-gallery/pdf-assets'
 // pdf-parse/index.js при импорте читает тестовый файл из своей папки
 // @ts-ignore нет типов для внутреннего модуля
 import pdfParse from 'pdf-parse/lib/pdf-parse.js'
 import { QUIZZES } from '@/content/quizzes'
+import { encodeAnswers } from '@/lib/quiz/codec'
 import { buildResult } from '@/lib/quiz/engine'
 import { buildResultPdf } from '@/lib/quiz/pdf'
-
-const font = (name: string) => readFileSync(join(process.cwd(), 'public/fonts/pdf', name)).toString('base64')
-const fonts = { regular: font('Inter-Regular.ttf'), semibold: font('Inter-SemiBold.ttf'), bold: font('Inter-Bold.ttf') }
-const logo = readFileSync(join(process.cwd(), 'public/favicon-192x192.png')).toString('base64')
 
 describe('PDF результата', () => {
 	for (const quiz of QUIZZES) {
 		it(`${quiz.slug}: файл больше 10 КБ, в тексте кириллица и итог`, async () => {
 			const answers = quiz.questions.map(q => q.options.length - 1)
 			const result = buildResult(quiz, answers)
+			const url = `https://skillquiz.ru/tests/${quiz.slug}/result/${encodeAnswers(answers)}`
 			const doc = buildResultPdf(result, {
 				quizTitle: quiz.title,
-				url: `https://skillquiz.ru/tests/${quiz.slug}`,
+				url,
+				durationSec: 754,
 				date: new Date('2026-11-21'),
-				fonts,
-				logo
+				...await pdfAssets(result)
 			})
 			const buf = Buffer.from(doc.output('arraybuffer'))
+			expect(buf.toString('latin1').split(`/URI (${url})`).length - 1).toBe(doc.getNumberOfPages())
 			expect(buf.length).toBeGreaterThan(10 * 1024)
 			const { text } = await pdfParse(buf)
 			expect(text).toMatch(/[а-яё]{4,}/i)
+			const plain = text.replace(/\s/g, '')
+			expect(plain.match(/skillquiz\.ru/g)).toHaveLength(doc.getNumberOfPages())
+			expect(plain).not.toContain('Открытьрезультатнасайте')
+			expect(plain.includes('12:34')).toBe(quiz.slug === 'iq')
+			for (const { type, data } of result.blocks) {
+				if (type === 'answerReview' && data.topic) {
+					const heading = `${data.topic.label}: ${data.correctCount} из ${data.total} верно`
+					expect(plain).toContain(heading.replace(/\s/g, ''))
+				}
+				if (type !== 'scaleChart') continue
+				expect(plain).toContain(data.title.replace(/\s/g, ''))
+				for (const { detail } of data.items) {
+					if (!detail) continue
+					for (const part of [detail.text, detail.note, detail.tip]) {
+						if (part) expect(plain).toContain(part.replace(/\s/g, ''))
+					}
+				}
+			}
 			const hero = result.blocks[0]
 			if (hero.type !== 'hero') throw new Error('нет итога')
 			// Первое слово итога должно найтись в тексте PDF

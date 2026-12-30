@@ -6,6 +6,8 @@
  */
 
 import type {
+	AnyQuiz,
+	ChartView,
 	CalculatorSlot,
 	IndexSlot,
 	KnowledgeSlot,
@@ -39,6 +41,17 @@ const index = [
 	'recommendations',
 	'disclaimer'
 ] as const
+// В подробном разборе интерпретации и советы по шкалам встроены в диаграмму.
+export const INDEX_GUIDE = [
+	'hero',
+	'scaleChart',
+	'recommendations',
+	'description',
+	'gauge',
+	'comparison',
+	'disclaimer'
+] as const satisfies readonly IndexSlot[]
+
 const profile = [
 	'hero',
 	'scaleChart',
@@ -61,6 +74,7 @@ const typology = [
 ] as const
 const knowledge = [
 	'hero',
+	'timing',
 	'gauge',
 	'description',
 	'comparison',
@@ -91,6 +105,7 @@ export const TEMPLATES: {
 /** Человекочитаемые названия слотов для документации и ошибок проверки */
 export const SLOT_TITLES: Record<string, string> = {
 	hero: 'Итог',
+	timing: 'Время прохождения',
 	gauge: 'Шкала с отметкой',
 	scaleChart: 'Диаграмма шкал',
 	typeChart: 'Диаграмма типов',
@@ -108,3 +123,76 @@ export const SLOT_TITLES: Record<string, string> = {
 }
 
 export type AnyTemplate = (typeof TEMPLATES)[QuizKind]
+
+/** Один способ подсчёта допускает разные сценарии чтения. */
+export const RESULT_PATTERNS = {
+	...TEMPLATES,
+	guide: INDEX_GUIDE,
+	byTopic: [
+		'hero', 'timing', 'gauge', 'topics', 'description', 'comparison', 'strengths',
+		'recommendations', 'answerReview'
+	] as const satisfies readonly KnowledgeSlot[]
+}
+
+export type ResultPattern = keyof typeof RESULT_PATTERNS
+export type ResultSlot = AnyTemplate[number]
+
+export function resultPattern(quiz: AnyQuiz): ResultPattern {
+	switch (quiz.kind) {
+		case 'knowledge':
+			return quiz.template?.pattern ??
+				(quiz.questions.some(q => q.figure || q.optionFigures) ? 'byTopic' : 'knowledge')
+		case 'index':
+			return quiz.template?.pattern ?? 'index'
+		default:
+			return quiz.kind
+	}
+}
+
+/** План зависит только от описания теста. Числа и строки подставляются при прохождении. */
+export interface ResultPlan {
+	pattern: ResultPattern
+	slots: readonly ResultSlot[]
+	charts: { view: ChartView; title?: string; keys?: string[] }[]
+}
+
+function chartPlan(quiz: AnyQuiz, slots: readonly ResultSlot[]): ResultPlan['charts'] {
+	const config = quiz.template
+	const groups = config && 'charts' in config ? config.charts : undefined
+	if (!slots.some(slot => slot === 'scaleChart' || slot === 'topics' || slot === 'typeChart')) {
+		if (groups) throw new Error('нельзя задать charts для исключённой диаграммы')
+		return []
+	}
+
+	if (!groups) {
+		const scales = quiz.kind === 'index' || quiz.kind === 'profile' ? quiz.scales : undefined
+		if (quiz.kind === 'index' && quiz.template?.pattern === 'guide') return [{ view: 'radar' }]
+		return [{ view: scales && Object.keys(scales).length >= 5 ? 'radar-bars' : 'bars' }]
+	}
+	const source = quiz.kind === 'knowledge' ? quiz.topics :
+		quiz.kind === 'typology' ? quiz.types : 'scales' in quiz ? quiz.scales : {}
+	const remaining = new Set(Object.keys(source))
+	for (const { view, keys } of groups) {
+		if (view !== 'bars' && keys.length < 3) throw new Error('для радара нужны хотя бы три оси')
+		for (const key of keys) {
+			if (!remaining.delete(key)) throw new Error(`неизвестный или повторный ключ диаграммы «${key}»`)
+		}
+	}
+	if (remaining.size) throw new Error(`не распределены по диаграммам: ${[...remaining].join(', ')}`)
+	return groups
+}
+
+export function resolveResultPlan(quiz: AnyQuiz): ResultPlan {
+	const pattern = resultPattern(quiz)
+	const omitted = new Set<ResultSlot>(quiz.template?.omit)
+	if (quiz.kind === 'knowledge' && !quiz.timing) omitted.add('timing')
+	const base: readonly ResultSlot[] = RESULT_PATTERNS[pattern]
+	const needed = base.filter(slot => !omitted.has(slot))
+	const slots: readonly ResultSlot[] = quiz.template?.order ?? needed
+	if (slots[0] !== 'hero' || slots.length !== needed.length || needed.some(slot => !slots.includes(slot)))
+		throw new Error('первым идёт hero, все оставшиеся блоки нужно указать ровно один раз')
+	for (const extra of quiz.template?.add ?? []) {
+		if (!slots.includes(extra.after)) throw new Error(`список «${extra.title}» привязан к отсутствующему блоку`)
+	}
+	return { pattern, slots, charts: chartPlan(quiz, slots) }
+}

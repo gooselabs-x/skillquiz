@@ -6,8 +6,7 @@
 
 import { QUIZZES } from '@/content/quizzes'
 import { CATEGORIES, CATEGORY_IDS, type CategoryId } from './categories'
-import type { Figure } from './figures'
-import type { AnyQuiz, QuizKind } from './types'
+import type { AnyQuiz, QuizKind, QuestionContent } from './types'
 
 const categorySlugs = Object.fromEntries(
 	CATEGORY_IDS.map(id => [
@@ -132,6 +131,7 @@ export function getStarterCards(): QuizCard[] {
 
 /** Только то, что нужно экрану вопросов в браузере */
 export interface RunnerQuiz {
+	timing?: 'iq'
 	slug: string
 	title: string
 	question: string
@@ -139,7 +139,7 @@ export interface RunnerQuiz {
 	learn: string[]
 	category: CategoryId
 	kind: QuizKind
-	questions: Array<{ text: string; options: string[]; figure?: Figure; optionFigures?: Figure[] }>
+	questions: QuestionContent[]
 }
 
 export function toRunner(q: AnyQuiz): RunnerQuiz {
@@ -151,11 +151,16 @@ export function toRunner(q: AnyQuiz): RunnerQuiz {
 		learn: q.learn,
 		category: q.category,
 		kind: q.kind,
+		timing: q.kind === 'knowledge' ? q.timing : undefined,
 		questions: q.questions.map(question => ({
 			text: question.text,
 			options: question.options.map(o => (typeof o === 'string' ? o : o.text)),
-			...('figure' in question && { figure: question.figure }),
-			...('optionFigures' in question && { optionFigures: question.optionFigures })
+			...(question.figure
+				? { figure: question.figure, promptLayout: question.promptLayout }
+				: { promptLayout: question.promptLayout }),
+			...(question.optionFigures
+				? { optionFigures: question.optionFigures, answerLayout: question.answerLayout }
+				: { answerLayout: question.answerLayout })
 		}))
 	}
 }

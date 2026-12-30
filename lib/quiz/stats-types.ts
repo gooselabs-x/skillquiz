@@ -4,6 +4,7 @@ export interface StatsResponse {
 	percentiles: Record<string, number>
 	typeShare: number | null
 	offline?: boolean
+	time?: { count: number; meanSec: number | null }
 }
 
 export const MIN_SAMPLE = 30

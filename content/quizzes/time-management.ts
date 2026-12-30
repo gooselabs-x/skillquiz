@@ -53,7 +53,9 @@ export default defineLevelQuiz({
 	],
 	disclaimer: 'psychology',
 	published: '2026-11-21',
-	updated: '2026-12-22',
+	updated: '2026-12-29',
+	exampleNote:
+		'Если план чаще всего срывается из-за чужих срочных просьб, посмотрите, [как вы говорите о своих границах](/tests/communication-style).',
 	scale: {
 		label: 'Навыки тайм-менеджмента',
 		lowLabel: 'Хаос',
