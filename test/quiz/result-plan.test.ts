@@ -106,3 +106,17 @@ describe('Шаблоны результата', () => {
 		expect(auditQuiz({ ...eq, template: { charts } }).issues.join()).toContain('три оси')
 	})
 })
+
+describe('Процент и исходные баллы на шкале стресса', () => {
+	it.each([
+		[35, '46,7%', 'Умеренный стресс'],
+		[36, '48%', 'Высокий уровень стресса'],
+		[75, '100%', 'Очень высокий уровень стресса']
+	] as const)('%i из 75 соответствует показанному уровню', (points, label, title) => {
+		const answers = stress.questions.map((q, i) => q.options.findIndex(o => o.score === Math.min(3, Math.max(0, points - i * 3))))
+		const { blocks } = buildResult(stress, answers)
+		expect(blocks[0]).toMatchObject({ type: 'hero', data: { value: label, title } })
+		expect(blocks[1]).toMatchObject({ type: 'gauge', data: { valueLabel: label, scoreLabel: `${points} из 75 баллов` } })
+		expect(blocks[2].type).toBe('comparison')
+	})
+})

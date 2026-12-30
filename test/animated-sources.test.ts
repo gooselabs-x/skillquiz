@@ -33,3 +33,20 @@ it('Safari и айфон получают WebP раньше AVIF: анимиро
 		{ media: '(max-width: 10rem)', file: 'small.webp' }
 	])
 })
+
+it('для иконок одного размера оставляет статический кадр, WebP для WebKit и анимированный AVIF', () => {
+	const html = renderToStaticMarkup(
+		createElement(AnimatedSources, {
+			still: 'poster.webp',
+			webp: { large: 'loop.webp' },
+			avif: { large: 'loop.avif' }
+		})
+	)
+	const sources = [...html.matchAll(/<source[^>]*>/g)].map(([tag]) => tag)
+	expect(sources).toHaveLength(3)
+	expect(sources[0]).toContain('prefers-reduced-motion: reduce')
+	expect(sources[0]).toContain('poster.webp')
+	expect(sources[1]).toContain('-webkit-video-playable-inline')
+	expect(sources[1]).toContain('loop.webp')
+	expect(sources[2]).toContain('loop.avif')
+})

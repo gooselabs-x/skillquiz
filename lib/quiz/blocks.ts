@@ -20,6 +20,7 @@ export interface HeroData {
 	title: string
 	/** Крупная цифра рядом с итогом, если она есть у вида: «72%», «4,5 мес.» */
 	value: string | null
+	valueCaption?: string
 	/** Одна фраза-вывод */
 	summary: string
 	tone: Tone
@@ -31,6 +32,7 @@ export interface GaugeData {
 	percent: number
 	/** Подпись значения: «42 из 75 баллов», «72%» */
 	valueLabel: string
+	scoreLabel?: string
 	segments: Array<{ label: string; from: number; to: number; tone: Tone; active: boolean }>
 	lowLabel: string
 	highLabel: string

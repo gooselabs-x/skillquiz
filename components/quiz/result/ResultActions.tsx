@@ -1,7 +1,8 @@
 'use client'
 
 import { useState } from 'react'
-import { Check, Copy, Loader2, Share2 } from 'lucide-react'
+import { Popover, PopoverTrigger, PopoverContent, PopoverClose } from '@/components/gooseui/popover'
+import { Check, Copy, Loader2, Share2, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/gooseui/button'
 import {
@@ -21,12 +22,11 @@ interface Props {
 	shareText: string
 }
 
-const iconBtn = 'h-11 border bg-card px-4 text-sm font-semibold text-ink'
+const iconBtn = 'h-11 cursor-pointer justify-start border bg-card px-3 text-sm font-semibold text-ink'
 
 export function ResultActions({ result, quizTitle, url, shareText }: Props) {
 	const stats = useResultStats()
 	const durationSec = useResultTime()
-	const [sharing, setSharing] = useState(false)
 	const [pdfBusy, setPdfBusy] = useState(false)
 	const [copied, setCopied] = useState(false)
 
@@ -122,64 +122,42 @@ export function ResultActions({ result, quizTitle, url, shareText }: Props) {
 					)}
 					Скачать PDF
 				</Button>
-				<Button
-					type='button'
-					variant='outline'
-					aria-expanded={sharing}
-					aria-controls='share-options'
-					onClick={() => setSharing(!sharing)}
-					className='h-11 grow cursor-pointer bg-card px-3 font-semibold sm:grow-0'
-					data-testid='share-open'
-				>
-					<Share2 className='size-4' />
-					Поделиться
-				</Button>
-			</div>
-			<div hidden={!sharing} id='share-options' className='mt-4'>
-				<p className='text-sm leading-relaxed text-muted-foreground'>
-					Любой, у кого есть ссылка, сможет увидеть полный разбор и восстановить
-					ответы.
-				</p>
-				<div className='mt-3 flex flex-wrap gap-2'>
-					{links.map(l => (
-						<Button key={l.id} variant='secondary' asChild className={iconBtn}>
-							<a
-								href={l.href}
-								target='_blank'
-								rel='noopener noreferrer'
-								onClick={() => shared(l.id)}
-								data-testid={`share-${l.id}`}
-							>
-								<l.Icon className='size-4' />
-								{l.label}
-							</a>
+				<Popover id='share-options'>
+					<PopoverTrigger asChild>
+						<Button type='button' variant='outline' data-testid='share-open'
+							className='h-11 grow cursor-pointer bg-card px-3 font-semibold sm:grow-0'>
+							<Share2 className='size-4' />
+							Поделиться
 						</Button>
-					))}
-					<Button
-						variant='secondary'
-						type='button'
-						onClick={copy}
-						className={iconBtn}
-						data-testid='share-copy'
-					>
-						{copied ? (
-							<Check className='h-4 w-4 text-success' />
-						) : (
-							<Copy className='h-4 w-4' />
-						)}
-						Копировать ссылку
-					</Button>
-					<Button
-						variant='secondary'
-						type='button'
-						onClick={nativeShare}
-						className={`${iconBtn} sm:hidden`}
-						aria-label='Другие способы поделиться'
-					>
-						<Share2 className='h-4 w-4' />
-						Ещё
-					</Button>
-				</div>
+					</PopoverTrigger>
+					<PopoverContent align='end' sideOffset={8} aria-label='Поделиться результатом'
+						className='max-h-[85dvh] w-[min(20rem,85vw)] overflow-y-auto rounded-2xl bg-card text-foreground shadow-lg'>
+						<div className='mb-2 flex items-center justify-between gap-2'>
+							<strong>Поделиться результатом</strong>
+							<PopoverClose asChild>
+								<Button type='button' variant='ghost' size='icon' aria-label='Закрыть' className='shrink-0 cursor-pointer rounded-full'><X /></Button>
+							</PopoverClose>
+						</div>
+						<p className='text-sm leading-relaxed text-muted-foreground'>
+							Любой, у кого есть ссылка, сможет увидеть полный разбор и восстановить ответы.
+						</p>
+						<div className='mt-3 grid grid-cols-2 gap-2'>
+							{links.map(l => (
+								<Button key={l.id} variant='secondary' asChild className={iconBtn}>
+									<a href={l.href} target='_blank' rel='noopener noreferrer' onClick={() => shared(l.id)} data-testid={`share-${l.id}`}>
+										<l.Icon className='size-4' />{l.label}
+									</a>
+								</Button>
+							))}
+							<Button variant='secondary' type='button' onClick={nativeShare} className={iconBtn} aria-label='Другие способы поделиться'>
+								<Share2 className='size-4' />Ещё
+							</Button>
+							<Button type='button' onClick={copy} className='col-span-full h-11 cursor-pointer border font-semibold' data-testid='share-copy'>
+								{copied ? <Check /> : <Copy />}{copied ? 'Ссылка скопирована' : 'Копировать ссылку'}
+							</Button>
+						</div>
+					</PopoverContent>
+				</Popover>
 			</div>
 		</div>
 	)

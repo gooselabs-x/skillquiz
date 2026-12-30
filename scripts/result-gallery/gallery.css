@@ -70,7 +70,7 @@
 	--color-accent:var(--color-primary);
 }
 .sheet.phone {max-width:22.56rem}
-.back {display:block;width:fit-content;margin:1.5rem auto;font-weight:600;font-size:.88rem}
+.back {cursor:pointer;display:block;width:fit-content;margin:1.5rem auto;font-weight:600;font-size:.88rem}
 .work footer {border-top:.0625rem solid #dcdad4}
 .review-name {font-size:.78rem;line-height:1.25;margin-right:auto;color:#635d54}
 .review button {font-weight:600;min-height:2.55rem}

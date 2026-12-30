@@ -1,9 +1,9 @@
 import type { GaugeData, ScaleChartData } from './blocks'
-import { clean, green, ink, INNER, muted, orange, red, stack, tint, white, type Color, type Layout, type Piece } from './pdf-layout'
+import { gaugeColors } from './gauge'
+import { clean, ink, INNER, muted, stack, tint, white, type Color, type Layout, type Piece } from './pdf-layout'
 
 export function charts(l: Layout, accent: Color) {
 	const { doc, font, width, box, text } = l
-	const palette = { good: green, neutral: accent, warn: orange, alert: red }
 	function track(x: number, y: number, w: number, h: number, paint: () => void) {
 		doc.saveGraphicsState()
 		doc.roundedRect(x, y, w, h, h / 2, h / 2, null).clip().discardPath()
@@ -12,16 +12,18 @@ export function charts(l: Layout, accent: Color) {
 		doc.setDrawColor(...ink).setLineWidth(0.38).roundedRect(x, y, w, h, h / 2, h / 2)
 	}
 	function gauge(data: GaugeData): Piece {
+		const colors = gaugeColors(data.segments)
 		let row = 0
 		let left = 0
-		const legend = data.segments.map(s => {
+		const legend = data.segments.map((s, i) => {
 			const style = s.active ? 'semibold' : 'regular'
-			const w = Math.min(INNER, width(s.label, 8.5, style) + 4)
+			const label = data.scoreLabel ? `${s.label} · от ${s.from}%` : s.label
+			const w = Math.min(INNER, width(label, 8.5, style) + 4)
 			if (left + w > INNER) {
 				left = 0
 				row++
 			}
-			const point = { left, row, s }
+			const point = { left, row, s, label, color: colors[i] }
 			left += w + 4
 			return point
 		})
@@ -33,9 +35,8 @@ export function charts(l: Layout, accent: Color) {
 			font(9, 'semibold', white)
 			doc.text(clean(data.valueLabel), start + w / 2, y + 4.65, { align: 'center' })
 			track(x, y + 10, INNER, 5, () => {
-				for (const segment of data.segments) {
-					const color = palette[segment.tone]
-					doc.setFillColor(...(segment.active ? color : tint(color, 0.25)))
+				for (const [i, segment] of data.segments.entries()) {
+					doc.setFillColor(...colors[i])
 					doc.rect(x + INNER * segment.from / 100, y + 10, INNER * (segment.to - segment.from) / 100 - 0.3, 5, 'F')
 				}
 			})
@@ -44,11 +45,11 @@ export function charts(l: Layout, accent: Color) {
 			font(8.5, 'regular', muted)
 			doc.text(clean(data.lowLabel), x, y + 20)
 			doc.text(clean(data.highLabel), x + INNER, y + 20, { align: 'right' })
-			for (const { left, row, s } of legend) {
+			for (const { left, row, s, label, color } of legend) {
 				const top = y + 26 + row * 5
-				doc.setFillColor(...tint(palette[s.tone], s.active ? 1 : 0.48)).circle(x + left + 1.2, top - 1, 1.15, 'F')
+				doc.setFillColor(...color).circle(x + left + 1.2, top - 1, 1.15, 'F')
 				font(8.5, s.active ? 'semibold' : 'regular', s.active ? ink : muted)
-				doc.text(clean(s.label), x + left + 3.8, top)
+				doc.text(clean(label), x + left + 3.8, top)
 			}
 		} }
 	}

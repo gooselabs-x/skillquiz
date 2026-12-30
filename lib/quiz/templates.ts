@@ -33,8 +33,8 @@ const level = [
 const index = [
 	'hero',
 	'gauge',
-	'scaleChart',
 	'comparison',
+	'scaleChart',
 	'description',
 	'scaleDetails',
 	'strengths',
@@ -76,8 +76,8 @@ const knowledge = [
 	'hero',
 	'timing',
 	'gauge',
-	'description',
 	'comparison',
+	'description',
 	'topics',
 	'strengths',
 	'recommendations',
@@ -129,7 +129,7 @@ export const RESULT_PATTERNS = {
 	...TEMPLATES,
 	guide: INDEX_GUIDE,
 	byTopic: [
-		'hero', 'timing', 'gauge', 'topics', 'description', 'comparison', 'strengths',
+		'hero', 'timing', 'gauge', 'comparison', 'topics', 'description', 'strengths',
 		'recommendations', 'answerReview'
 	] as const satisfies readonly KnowledgeSlot[]
 }

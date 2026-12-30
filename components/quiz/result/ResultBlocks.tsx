@@ -1,6 +1,10 @@
+import Image from 'next/image'
+import { AnimatedSources } from '@/components/global/AnimatedSources'
+import { resultArt, type ResultArt, type ResultIconFiles } from '@/lib/quiz/result-art'
+import { highlightParts } from '@/lib/quiz/highlights'
 import { FigureView } from '@/components/quiz/FigureView'
 import type { Figure } from '@/lib/quiz/figures'
-import { AlertTriangle, CheckCircle2, CircleX, Info, Sparkles, Sprout, Target, Timer } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, CircleX, Info, Timer } from 'lucide-react'
 import type { BlockOf, ResultBlock } from '@/lib/quiz/blocks'
 import type { CategoryId } from '@/lib/quiz/categories'
 import { resultBlockId } from '@/lib/quiz/result-navigation'
@@ -54,9 +58,10 @@ function Hero({ data, category, slug }: { data: BlockOf<'hero'>['data']; categor
 			<div className='mt-4 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2'>
 				<h1 className='min-w-0 text-3xl leading-tight text-balance [overflow-wrap:anywhere] sm:text-4xl lg:text-5xl dark:text-primary'>{data.title}</h1>
 				{data.value && (
-					<p className='font-heading text-4xl font-bold tabular-nums sm:text-5xl' data-testid='result-value'>
-						{data.value}
-					</p>
+					<div className='flex flex-wrap items-baseline gap-x-2 sm:block sm:text-right'>
+						<p className='font-heading text-4xl font-bold tabular-nums sm:text-5xl' data-testid='result-value'>{data.value}</p>
+						{data.valueCaption && <p className='text-sm font-medium'>{data.valueCaption}</p>}
+					</div>
 				)}
 			</div>
 			<p className='mt-3 max-w-2xl leading-relaxed sm:text-lg'>{data.summary}</p>
@@ -64,29 +69,37 @@ function Hero({ data, category, slug }: { data: BlockOf<'hero'>['data']; categor
 	)
 }
 
-function Strengths({ data }: { data: BlockOf<'strengths'>['data'] }) {
+function ResultIcon({ files, className }: { files: ResultIconFiles; className: string }) {
 	return (
-		<div className='grid gap-4 md:grid-cols-2'>
-			<Section title='Сильные стороны' icon={<Sparkles className='h-5 w-5 text-success' aria-hidden='true' />}>
-				<ul className='space-y-3'>
-					{data.strengths.map(s => (
-						<li key={s} className='flex gap-3 leading-relaxed'>
-							<CheckCircle2 className='mt-0.5 h-5 w-5 shrink-0 text-success' aria-hidden='true' />
-							<span>{s}</span>
-						</li>
-					))}
-				</ul>
-			</Section>
-			<Section title='Зоны роста' icon={<Sprout className='h-5 w-5 text-warning' aria-hidden='true' />}>
-				<ul className='space-y-3'>
-					{data.growth.map(s => (
-						<li key={s} className='flex gap-3 leading-relaxed'>
-							<Target className='mt-0.5 h-5 w-5 shrink-0 text-warning' aria-hidden='true' />
-							<span>{s}</span>
-						</li>
-					))}
-				</ul>
-			</Section>
+		<picture className={cn('shrink-0', className)} aria-hidden='true'>
+			<source media='print' srcSet={files.still} />
+			<AnimatedSources still={files.still} webp={{ large: files.webp }} avif={{ large: files.avif }} />
+			<Image unoptimized src={files.webp} width={192} height={192} alt='' className='size-full object-contain' />
+		</picture>
+	)
+}
+
+function Strengths({ data, art }: { data: BlockOf<'strengths'>['data']; art: ResultArt }) {
+	return (
+		<div className='@container'>
+			<div className='grid gap-4 @min-[38rem]:grid-cols-2'>
+				{(['strengths', 'growth'] as const).map(key => (
+					<section key={key} className={cn(
+						'rounded-3xl border border-border p-5 @min-[50rem]:p-7',
+						key === 'strengths' ? 'bg-[#ddf8ed] dark:bg-[#17372c]' : 'bg-[#fff5d3] dark:bg-[#3c321b]'
+					)}>
+						<div className='mb-4 flex items-center gap-3 @min-[38rem]:flex-col @min-[38rem]:items-start'>
+							{art[key] && <ResultIcon files={art[key]} className='size-16 @min-[38rem]:size-[5.25rem]' />}
+							<h2 className='text-xl @min-[44rem]:text-2xl'>{key === 'strengths' ? 'Сильные стороны' : 'Зоны роста'}</h2>
+						</div>
+						<ul>
+							{data[key].map(s => (
+								<li key={s} className='mt-3 border-t border-current/25 pt-3 leading-relaxed first:mt-0 first:border-0 first:pt-0'>{s}</li>
+							))}
+						</ul>
+					</section>
+				))}
+			</div>
 		</div>
 	)
 }
@@ -185,8 +198,10 @@ function Disclaimer({ data }: { data: BlockOf<'disclaimer'>['data'] }) {
 export function ResultBlockView({
 	block,
 	category,
-	slug
+	slug,
+	art = resultArt(slug, category, [block])
 }: {
+	art?: ResultArt
 	block: ResultBlock
 	category: CategoryId
 	slug: string
@@ -242,7 +257,12 @@ export function ResultBlockView({
 				<Section title={block.data.title}>
 					<div className='space-y-3 text-[1.0625rem] leading-relaxed'>
 						{block.data.paragraphs.map(p => (
-							<p key={p}>{p}</p>
+							<p key={p}>
+								{highlightParts(slug, p).map(part => part.marked ? (
+									<mark key={part.start} className='box-decoration-clone px-[.1rem] font-semibold text-neutral-950'
+										style={{ backgroundColor: CATEGORY_UI[category].color }}>{part.text}</mark>
+								) : part.text)}
+							</p>
 						))}
 					</div>
 				</Section>
@@ -261,10 +281,13 @@ export function ResultBlockView({
 				</Section>
 			)
 		case 'strengths':
-			return <Strengths data={block.data} />
+			return <Strengths data={block.data} art={art} />
 		case 'recommendations':
 			return (
-				<Section title={block.data.title} className='border-border'>
+				<Section
+					title={block.data.title}
+					icon={art.recommendations && <ResultIcon files={art.recommendations} className='size-12 sm:size-14' />}
+				>
 					<ol className='space-y-3'>
 						{block.data.items.map((item, i) => (
 							<li key={item} className='flex gap-3 leading-relaxed'>
@@ -316,26 +339,30 @@ export function ResultBlocks({
 	blocks,
 	category,
 	slug,
+	art = resultArt(slug, category, blocks),
 	afterHero
 }: {
 	blocks: ResultBlock[]
 	category: CategoryId
 	slug: string
+	art?: ResultArt
 	afterHero: React.ReactNode
 }) {
 	return (
-		<div className='space-y-4 sm:space-y-5' data-testid='result-blocks'>
+		<div className='grid grid-cols-2 gap-4 sm:gap-5' data-testid='result-blocks'>
 			{blocks.map((block, i) => (
 				<div
 					key={`${block.type}-${i}`}
 					id={resultBlockId(block, i)}
 					data-block={block.type}
 					className={cn(
-						'scroll-mt-[calc(var(--chrome-h,4rem)+1rem)]',
+						'col-span-full min-w-0 scroll-mt-2',
+						((block.type === 'gauge' && blocks[i + 1]?.type === 'comparison') ||
+							(block.type === 'comparison' && blocks[i - 1]?.type === 'gauge')) && 'md:col-span-1 [&>section]:h-full',
 						block.type === 'hero' && 'overflow-hidden rounded-3xl border bg-card'
 					)}
 				>
-					<ResultBlockView block={block} category={category} slug={slug} />
+					<ResultBlockView art={art} block={block} category={category} slug={slug} />
 					{block.type === 'hero' && afterHero}
 				</div>
 			))}

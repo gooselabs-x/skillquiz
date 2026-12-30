@@ -2,8 +2,8 @@ type Props = {
 	/** Неподвижная картинка для тех, кто отключил анимацию */
 	still: string
 	/** Экран, которому хватает маленького файла */
-	small: string
-	webp: { small: string; large: string }
+	small?: string
+	webp: { small?: string; large: string }
 	avif: { small?: string; large: string }
 }
 
@@ -23,14 +23,16 @@ export function AnimatedSources({ still, small, webp, avif }: Props) {
 	return (
 		<>
 			<source media='(prefers-reduced-motion: reduce)' srcSet={still} />
-			<source media={webkit(`${small} and `)} srcSet={webp.small} />
+			{small && webp.small && (
+				<source media={webkit(`${small} and `)} srcSet={webp.small} />
+			)}
 			<source media={webkit()} srcSet={webp.large} />
-			{avif.small && (
+			{small && avif.small && (
 				<source type='image/avif' media={small} srcSet={avif.small} />
 			)}
 			<source type='image/avif' srcSet={avif.large} />
 			{/* Старые браузеры, которые не знают AVIF. Большой WebP стоит в <img> */}
-			<source media={small} srcSet={webp.small} />
+			{small && webp.small && <source media={small} srcSet={webp.small} />}
 		</>
 	)
 }

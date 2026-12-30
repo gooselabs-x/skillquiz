@@ -31,6 +31,10 @@ describe('PDF результата', () => {
 			expect(plain).not.toContain('Открытьрезультатнасайте')
 			expect(plain.includes('12:34')).toBe(quiz.slug === 'iq')
 			for (const { type, data } of result.blocks) {
+				if (type === 'gauge' && data.scoreLabel) {
+					expect(plain).toContain(data.scoreLabel.replace(/\s/g, ''))
+					for (const segment of data.segments) expect(plain).toContain(`от${segment.from}%`)
+				}
 				if (type === 'answerReview' && data.topic) {
 					const heading = `${data.topic.label}: ${data.correctCount} из ${data.total} верно`
 					expect(plain).toContain(heading.replace(/\s/g, ''))

@@ -159,6 +159,12 @@ export function scoreLevel(quiz: LevelQuiz, answers: Answers) {
 	return { score: score - min, max: max - min, percent, bandId, band }
 }
 
+/** При округлении результат не должен перескочить порог следующего уровня. */
+export function levelPercent(s: ReturnType<typeof scoreLevel>) {
+	const rounded = round(s.percent)
+	return rounded >= s.band.to && s.percent < s.band.to ? Math.round(s.percent * 10) / 10 : rounded
+}
+
 export function scoreIndex(quiz: IndexQuiz, answers: Answers) {
 	const ids = Object.keys(quiz.scales)
 	const scales = scoreScales(quiz.questions, ids, answers)
@@ -336,13 +342,16 @@ function scaleRows(scales: ScaleScore[], defs: Record<string, ScaleDef>) {
 function buildLevel(quiz: LevelQuiz, answers: Answers): ResultBlock[] {
 	const s = scoreLevel(quiz, answers)
 	const band = s.band
+	const value = levelPercent(s)
+	const label = `${formatNumber(value, 1)}%`
 	const builders: SlotBuilders<(typeof TEMPLATES.level)[number]> = {
 		hero: () => ({
 			type: 'hero',
 			data: {
 				eyebrow: quiz.scale.label,
 				title: band.title,
-				value: `${s.score} из ${s.max}`,
+				value: label,
+				valueCaption: 'от максимума шкалы',
 				summary: band.summary,
 				tone: band.tone
 			}
@@ -351,8 +360,9 @@ function buildLevel(quiz: LevelQuiz, answers: Answers): ResultBlock[] {
 			type: 'gauge',
 			data: {
 				label: quiz.scale.label,
-				percent: round(s.percent),
-				valueLabel: `${s.score} из ${s.max} баллов`,
+				percent: value,
+				valueLabel: label,
+				scoreLabel: `${s.score} из ${s.max} баллов`,
 				segments: gaugeSegments(sortedRanges(quiz.bands), s.bandId),
 				lowLabel: quiz.scale.lowLabel,
 				highLabel: quiz.scale.highLabel

@@ -10,6 +10,7 @@ import { exampleAnswers } from '../../lib/quiz/example'
 import { pdfAssets } from './pdf-assets'
 import { buildResultPdf } from '../../lib/quiz/pdf'
 import { resultPattern, RESULT_PATTERNS } from '../../lib/quiz/templates'
+import { resultArt } from '../../lib/quiz/result-art'
 import { SITE } from '../../lib/site'
 
 const requireFromTsx = createRequire(require.resolve('tsx/package.json'))
@@ -35,7 +36,8 @@ const samples = examples.map(([slug, name, label]) => {
 	const timing = result.blocks.find(block => block.type === 'timing')
 	if (timing) timing.data.title += ' (пример)'
 	const durationSec = timing ? 754 : undefined
-	return { name, label, slug, durationSec, category: quiz.category, result, url, pattern: resultPattern(quiz) }
+	const art = resultArt(slug, quiz.category, result.blocks)
+	return { name, label, slug, durationSec, art, category: quiz.category, result, url, pattern: resultPattern(quiz) }
 })
 if (Object.keys(RESULT_PATTERNS).some(key => !samples.some(s => s.pattern === key))) {
 	throw new Error('В галерее есть не все шаблоны')
@@ -91,11 +93,22 @@ async function build() {
 	}).outputFiles as { path: string; text: string }[]
 	const get = (ext: string) => files.find(f => f.path.endsWith(ext))!.text
 	const css = tw.root.toString().replaceAll(':root', ':host') + get('.css')
-	for (const embed of [false, true]) {
-		const data = JSON.stringify({ samples, logo, embed, css, pdfs: embed ? {} : pdfs })
-		const js = `const offlineStats=async()=>new Response('{"offline":true}');window.gallery=${data};${get('.js')}`
-		const page = `<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>SkillQuiz · Результаты тестов</title><style>${faces}body{margin:0}${embed?'':'body{background:#fbfaf9}'}</style></head><body><div id="gallery"></div><script>${js.replaceAll('</script', '<\\/script')}</script></body></html>`
-		writeFileSync(resolve(output, embed ? 'inline.html' : 'SkillQuiz.html'),page)
+	const bundle = get('.js')
+	const images: Record<string, string> = {}
+	for (const sample of samples) {
+		for (const files of [sample.art.strengths, sample.art.growth, sample.art.recommendations]) {
+			if (!files) continue
+			for (const src of Object.values(files)) {
+				images[src] ??= 'data:image/' + src.split('.').pop() + ';base64,' + base64('public' + src)
+			}
+		}
+	}
+	for (const file of ['SkillQuiz.html', 'inline.html']) {
+		const embed = file !== 'SkillQuiz.html'
+		const data = JSON.stringify({ samples, images, logo, embed, css, pdfs: embed ? {} : pdfs })
+		const js = `const offlineStats=async()=>new Response('{"offline":true}');window.gallery=${data};${bundle}`
+		const page = `<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="icon" href="data:image/png;base64,${logo}"><title>SkillQuiz · Результаты тестов</title><style>${faces}body{margin:0}${embed?'':'body{background:#fbfaf9}'}</style></head><body><div id="gallery"></div><script>${js.replaceAll('</script', '<\\/script')}</script></body></html>`
+		writeFileSync(resolve(output, file),page)
 	}
 }
 void build()

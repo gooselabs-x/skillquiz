@@ -1,5 +1,6 @@
 'use client'
 
+import { createSpring } from '@/lib/spring-frames'
 import Image from 'next/image'
 import Link from 'next/link'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
@@ -19,10 +20,10 @@ export function CategoryTile({ href, label, figure, color }: Props) {
 	const [sprite, setSprite] = useState<HTMLImageElement>()
 	const active = hover || focus
 	const resume = useRef<(() => void) | null>(null)
-	const target = useRef(0)
+	const target = useRef(false)
 
 	useEffect(() => {
-		target.current = active ? 0.31 : 0
+		target.current = active
 		if (!active || sprite) return
 		const image = new window.Image()
 		image.onload = () => setSprite(image)
@@ -40,24 +41,11 @@ export function CategoryTile({ href, label, figure, color }: Props) {
 	useLayoutEffect(() => {
 		const ctx = canvas.current?.getContext('2d')
 		if (!ctx || !sprite) return
-		let position = 0,
-			velocity = 0,
-			raf = 0
-		let last = performance.now()
+		const spring = createSpring()
+		let raf = 0, last = performance.now()
 		const tick = (now: number) => {
-			const goal = target.current
-			for (
-				let dt = Math.min((now - last) / 1000, 0.04);
-				dt > 0;
-				dt -= 1 / 120
-			) {
-				const step = Math.min(dt, 1 / 120)
-				velocity += ((goal - position) * 220 - velocity * 13) * step
-				position += velocity * step
-			}
+			const { frame, settled } = spring(target.current, (now - last) / 1000)
 			last = now
-			// The 8×8 sheet starts 12 frames before the resting pose.
-			const frame = Math.max(0, Math.min(63, 12 + Math.round(position * 125)))
 			const size = 288
 			ctx.clearRect(0, 0, size, size)
 			ctx.drawImage(
@@ -71,13 +59,7 @@ export function CategoryTile({ href, label, figure, color }: Props) {
 				size,
 				size
 			)
-			if (Math.abs(goal - position) > 0.0005 || Math.abs(velocity) > 0.005) {
-				raf = requestAnimationFrame(tick)
-			} else {
-				position = goal
-				velocity = 0
-				raf = 0
-			}
+			raf = settled ? 0 : requestAnimationFrame(tick)
 		}
 		function wake() {
 			if (raf) return
