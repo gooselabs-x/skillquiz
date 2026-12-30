@@ -23,6 +23,7 @@ import perfectionism from './perfectionism'
 import aggression from './aggression'
 import attachmentStyle from './attachment-style'
 import loveLanguage from './love-language'
+import loveFeelings from './love-feelings'
 import jealousy from './jealousy'
 import abilityToLove from './ability-to-love'
 import communicationStyle from './communication-style'
@@ -68,6 +69,7 @@ export const QUIZZES: AnyQuiz[] = [
 	aggression,
 	attachmentStyle,
 	loveLanguage,
+	loveFeelings,
 	jealousy,
 	abilityToLove,
 	communicationStyle,
