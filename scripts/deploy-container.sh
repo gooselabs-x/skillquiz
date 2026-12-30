@@ -12,7 +12,7 @@ case "$DEPLOY_ENV:$TAG" in
 esac
 candidate="$name-candidate"
 previous="$name-previous"
-test "$IMAGE" = ghcr.io/goosen-x/skillquiz
+test "$IMAGE" = ghcr.io/gooselabs-x/skillquiz
 printf '%s\n' "${TAG#preview-}" | grep -Eq '^[0-9a-f]{40}$'
 
 # Вход в реестр только на время выкладки, общий конфиг Docker не меняем
