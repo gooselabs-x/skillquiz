@@ -1,10 +1,10 @@
 import Image from 'next/image'
 import { AnimatedSources } from '@/components/global/AnimatedSources'
-import { resultArt, type ResultArt, type ResultIconFiles } from '@/lib/quiz/result-art'
+import { CARD_TITLES, resultArt, type ResultArt, type ResultIconFiles } from '@/lib/quiz/result-art'
 import { highlightParts } from '@/lib/quiz/highlights'
 import { FigureView } from '@/components/quiz/FigureView'
 import type { Figure } from '@/lib/quiz/figures'
-import { AlertTriangle, CheckCircle2, CircleX, Info, Timer } from 'lucide-react'
+import { CheckCircle2, CircleX, Info, Timer } from 'lucide-react'
 import type { BlockOf, ResultBlock } from '@/lib/quiz/blocks'
 import type { CategoryId } from '@/lib/quiz/categories'
 import { resultBlockId } from '@/lib/quiz/result-navigation'
@@ -88,9 +88,9 @@ function Strengths({ data, art }: { data: BlockOf<'strengths'>['data']; art: Res
 						'rounded-3xl border border-border p-5 @min-[50rem]:p-7',
 						key === 'strengths' ? 'bg-[#ddf8ed] dark:bg-[#17372c]' : 'bg-[#fff5d3] dark:bg-[#3c321b]'
 					)}>
-						<div className='mb-4 flex items-center gap-3 @min-[38rem]:flex-col @min-[38rem]:items-start'>
-							{art[key] && <ResultIcon files={art[key]} className='size-16 @min-[38rem]:size-[5.25rem]' />}
-							<h2 className='text-xl @min-[44rem]:text-2xl'>{key === 'strengths' ? 'Сильные стороны' : 'Зоны роста'}</h2>
+						<div className='mb-4 flex items-center justify-between gap-3'>
+							<h2 className='text-[1.625rem] leading-[1.08] whitespace-pre-line @min-[46rem]:text-[2rem] @min-[58rem]:text-[2.125rem]'>{CARD_TITLES[key]}</h2>
+							{art[key] && <ResultIcon files={art[key]} className='size-[4.75rem] @min-[46rem]:size-[5.5rem] @min-[58rem]:size-24' />}
 						</div>
 						<ul>
 							{data[key].map(s => (
@@ -157,7 +157,7 @@ function AnswerReview({ data }: { data: BlockOf<'answerReview'>['data'] }) {
 	)
 }
 
-function Disclaimer({ data }: { data: BlockOf<'disclaimer'>['data'] }) {
+function Disclaimer({ data, notice }: { data: BlockOf<'disclaimer'>['data']; notice?: ResultIconFiles }) {
 	return (
 		<aside
 			className={cn(
@@ -166,8 +166,8 @@ function Disclaimer({ data }: { data: BlockOf<'disclaimer'>['data'] }) {
 			)}
 			data-testid='result-disclaimer'
 		>
-			{data.seekHelp ? (
-				<AlertTriangle className='mt-0.5 h-5 w-5 shrink-0 text-warning' aria-hidden='true' />
+			{notice ? (
+				<ResultIcon files={notice} className='size-10 sm:size-12' />
 			) : (
 				<Info className='mt-0.5 h-5 w-5 shrink-0' aria-hidden='true' />
 			)}
@@ -327,7 +327,7 @@ export function ResultBlockView({
 				</Section>
 			)
 		case 'disclaimer':
-			return <Disclaimer data={block.data} />
+			return <Disclaimer data={block.data} notice={art.notice} />
 		default: {
 			const never: never = block
 			return never

@@ -96,7 +96,7 @@ async function build() {
 	const bundle = get('.js')
 	const images: Record<string, string> = {}
 	for (const sample of samples) {
-		for (const files of [sample.art.strengths, sample.art.growth, sample.art.recommendations]) {
+		for (const files of [sample.art.strengths, sample.art.growth, sample.art.recommendations, sample.art.notice]) {
 			if (!files) continue
 			for (const src of Object.values(files)) {
 				images[src] ??= 'data:image/' + src.split('.').pop() + ';base64,' + base64('public' + src)

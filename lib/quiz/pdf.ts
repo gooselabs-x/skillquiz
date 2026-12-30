@@ -1,4 +1,5 @@
 /** Раскладка PDF в миллиметрах, кегли в пунктах. Текст и диаграммы остаются векторными. */
+import { CARD_TITLES } from './result-art'
 import { studies, studyNote, timerNote, timingSummary } from './timing'
 import { comparisonSummary } from './comparison'
 import type { jsPDF } from 'jspdf'
@@ -164,11 +165,14 @@ export function buildResultPdf(result: QuizResult, opts: PdfOptions): jsPDF {
 			case 'strengths': {
 				const w = 90
 				const inner = w - 2 * PAD
-				const side = (id: string, title: string, rows: string[]) => {
-					const pieces: Piece[] = [
-						{ h: 16, draw: (x, y) => image(id, x, y, 16) },
-						text(title, inner, 15, 'heading')
-					]
+				const side = (id: keyof typeof CARD_TITLES, rows: string[]) => {
+					const size = 18
+					const title = text(CARD_TITLES[id], inner - size - 4, 18, 'heading')
+					const h = Math.max(size, title.h)
+					const pieces: Piece[] = [{ h, draw(x, y) {
+						title.draw(x, y + (h - title.h) / 2)
+						image(id, x + inner - size, y + (h - size) / 2, size)
+					} }]
 					rows.forEach((label, i) => {
 						if (i) pieces.push({ h: 0, draw(x, y) {
 							doc.setDrawColor(...tint(ink, 0.3)).setLineWidth(0.2).line(x, y, x + inner, y)
@@ -177,8 +181,8 @@ export function buildResultPdf(result: QuizResult, opts: PdfOptions): jsPDF {
 					})
 					return stack(pieces, 2.5)
 				}
-				const a = side('strengths', 'Сильные стороны', block.data.strengths)
-				const b = side('growth', 'Зоны роста', block.data.growth)
+				const a = side('strengths', block.data.strengths)
+				const b = side('growth', block.data.growth)
 				const h = Math.max(a.h, b.h)
 				const first = card({ fill: [221, 248, 237], items: [] }, { ...a, h }, w)
 				const second = card({ fill: [255, 245, 211], items: [] }, { ...b, h }, w)
@@ -219,11 +223,13 @@ export function buildResultPdf(result: QuizResult, opts: PdfOptions): jsPDF {
 				const note = block.data.kind === 'psychology'
 					? 'Это не диагноз и не замена консультации специалиста. Тест помогает посмотреть на себя со стороны, но учитывает только ваши ответы на вопросы, а не всю жизненную ситуацию.'
 					: 'Это не индивидуальная инвестиционная или финансовая рекомендация. Расчёт ориентировочный и строится только на ваших ответах.'
-				const lines = [text(note, INNER - 8, 9.5, 'regular', muted)]
-				if (block.data.seekHelp) lines.push(text('Ваш результат говорит о том, что стоит поговорить с психологом или врачом. Если вам сейчас очень плохо или появились мысли о самоповреждении, звоните 112.', INNER - 8, 9.5, 'semibold'))
+				const size = block.data.seekHelp ? 10 : 5
+				const inset = size + 3
+				const lines = [text(note, INNER - inset, 9.5, 'regular', muted)]
+				if (block.data.seekHelp) lines.push(text('Ваш результат говорит о том, что стоит поговорить с психологом или врачом. Если вам сейчас очень плохо или появились мысли о самоповреждении, звоните 112.', INNER - inset, 9.5, 'semibold'))
 				const body = stack(lines)
 				return { fill: block.data.seekHelp ? tint(orange, 0.1) : [248, 247, 245], items: [{
-					h: body.h, draw(x, y) { image('notice', x, y, 5); body.draw(x + 8, y) }
+					h: body.h, draw(x, y) { image('notice', x, y, size); body.draw(x + inset, y) }
 				}] }
 			}
 			default: {

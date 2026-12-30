@@ -33,3 +33,12 @@ it('для каждой карточки есть анимация в двух �
 		new Set(RESULT_ICONS.map(id => '/images/result-icons/' + id + '.webp'))
 	)
 })
+
+it('для предупреждения о помощи на сайте и в PDF используется объёмный знак', () => {
+	const quiz = QUIZZES.find(q => q.slug === 'stress-level')!
+	const result = buildResult(quiz, exampleAnswers(quiz))
+	const { notice } = resultArt(result.quiz, result.category, result.blocks)
+	expect(notice?.still).toBe('/images/result-icons/warning.webp')
+	expect(pdfSources(result).notice).toEqual({ src: notice?.still })
+	for (const src of Object.values(notice!)) expect(existsSync('public' + src)).toBe(true)
+})

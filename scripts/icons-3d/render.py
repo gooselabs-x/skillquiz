@@ -411,9 +411,32 @@ def flag():
     spark(72,73,9)
 
 
+def warning():
+    # A bent porcelain tube. The centre and gaps around the mark stay transparent.
+    def rim(x,y,z):
+        corners=[(50,22),(81,76),(19,76)]
+        dist=np.inf
+        inside=True
+        for (u,v),(a,b) in zip(corners,corners[1:]+corners[:1]):
+            dx,dy=a-u,b-v
+            t=np.clip(((x-u)*dx+(y-v)*dy)/(dx*dx+dy*dy),0,1)
+            dist=np.minimum(dist,(x-u-t*dx)**2+(y-v-t*dy)**2)
+            inside=inside & ((y-v)*dx>=(x-u)*dy)
+        signed=np.where(inside,-1,1)*np.sqrt(dist)
+        return np.hypot(signed-8.3,z)-5.25
+    sculpt('Warning rim',white,(1,99,4,94,-10,10),rim,0,.57,.45)
+    line('Mark',white,[(50,38,0,5.15),(50,54,0,4.35)],0,step=.5)
+    oval('Dot',white,(50,68,0),(5.15,5.15,5.15),0)
+
+
 MODELS=[('lightning',bolt),('growth',growth),('target',target),('medal',medal),('heart',heart),('brain',brain),('shield',shield),('chat',chat),('idea',bulb),
         ('puzzle',puzzle),('timer',timer),('search',search),('sprout',sprout),
         ('chart',chart),('compass',compass),('flag',flag)]
+# The alert is exported separately to keep the 4 × 4 pack intact.
+if args.only and 'warning' in args.only:
+    MODELS.append(('warning',warning))
+
+
 def apply_palette(key):
     main,secondary,line_color,stroke,rough=PALETTES[key]
     sc.view_settings.exposure=.12 if key=='soft' else .42

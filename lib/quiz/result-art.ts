@@ -47,7 +47,7 @@ const byQuiz = new Map<string, Pair>([
 	['risk-profile', ['shield', 'chart']]
 ])
 
-function files(icon: Icon) {
+function files(icon: Icon | 'warning') {
 	const path = '/images/result-icons/' + icon
 	return {
 		still: path + '.webp',
@@ -57,13 +57,19 @@ function files(icon: Icon) {
 }
 
 export type ResultIconFiles = ReturnType<typeof files>
-export type ResultArt =
+export const CARD_TITLES = {
+	strengths: 'Сильные\nстороны',
+	growth: 'Зоны\nроста'
+} as const
+
+export type ResultArt = { notice?: ResultIconFiles } & (
 	| {
 			strengths: ResultIconFiles
 			growth: ResultIconFiles
 			recommendations?: never
 	  }
 	| { recommendations: ResultIconFiles; strengths?: never; growth?: never }
+)
 
 /** Страница, печать и PDF используют одну и ту же иллюстрацию для каждого блока. */
 export function resultArt(
@@ -71,9 +77,17 @@ export function resultArt(
 	category: CategoryId,
 	blocks: ResultBlock[]
 ): ResultArt {
+	const notice = blocks.some(
+		block => block.type === 'disclaimer' && block.data.seekHelp
+	)
+		? files('warning')
+		: undefined
 	const [strengths, growth] = byQuiz.get(slug) ?? byCategory[category]
 	if (blocks.some(block => block.type === 'strengths')) {
-		return { strengths: files(strengths), growth: files(growth) }
+		return { notice, strengths: files(strengths), growth: files(growth) }
 	}
-	return { recommendations: files(category === 'finance' ? 'target' : growth) }
+	return {
+		notice,
+		recommendations: files(category === 'finance' ? 'target' : growth)
+	}
 }

@@ -1,4 +1,5 @@
 const angles: Record<string, [number, number]> = {
+	warning: [52, 16],
 	target: [64, 46],
 	idea: [-32, 89],
 	timer: [94, -32],
@@ -21,6 +22,6 @@ export function loopPose(id: string, index: number, phase: number) {
 	return {
 		yaw: yaw * 0.235 * Math.sin(t),
 		pitch: pitch * 0.255 * Math.cos(t) + (id === 'sprout' ? 8 : 0),
-		lift: 0.048 * Math.sin(t * 2 - 0.5)
+		lift: (id === 'warning' ? 0.018 : 0.048) * Math.sin(t * 2 - 0.5)
 	}
 }

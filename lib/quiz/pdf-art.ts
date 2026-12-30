@@ -1,5 +1,5 @@
 import { createElement, type ReactElement } from 'react'
-import { AlertTriangle, Info, Timer, Users } from 'lucide-react'
+import { Info, Timer, Users } from 'lucide-react'
 import { FigureView } from '@/components/quiz/FigureView'
 import type { QuizResult } from './blocks'
 import { CATEGORY_UI } from './category-ui'
@@ -34,7 +34,7 @@ export function pdfSources(result: QuizResult) {
 			sources.recommendations = { src: art.recommendations.still }
 		}
 		if (block.type === 'disclaimer') {
-			if (block.data.seekHelp) icon('notice', AlertTriangle, '#d76317')
+			if (art.notice) sources.notice = { src: art.notice.still }
 			else icon('notice', Info, '#55514a')
 		}
 		if (block.type !== 'answerReview') continue

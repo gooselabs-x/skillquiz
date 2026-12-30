@@ -13,11 +13,17 @@ from scipy.spatial import cKDTree
 folder = Path('.cache/3d/review')
 args = argparse.ArgumentParser()
 args.add_argument('--full', action='store_true', help='Keep the source topology for the standalone HTML')
-full = args.parse_args().full
+args.add_argument('--warning', action='store_true', help='Export the standalone alert')
+opts = args.parse_args()
+full = opts.full
 out = Path('.cache/3d/viewer') / ('full' if full else '.')
+if opts.warning:
+    out = out / 'warning'
 out.mkdir(exist_ok=True, parents=True)
 scene_file = folder / 'look/SkillQuiz.blend'
-if not scene_file.exists():
+if opts.warning:
+    scene_file = Path('.cache/3d/warning/SkillQuiz.blend')
+elif not scene_file.exists():
     scene_file = folder / 'Blender/SkillQuiz.blend'
 bpy.ops.wm.open_mainfile(filepath=str(scene_file.resolve()))
 scene = bpy.context.scene
@@ -107,5 +113,5 @@ for group in sorted(scene.collection.children, key=lambda g:g.name):
     (out / (key+'.gz')).write_bytes(gzip.compress(buf, compresslevel=6, mtime=0))
     stats[key] = dict(count=total, groups=chunks, bounds=np.ptp(v,axis=0).round(4).tolist())
     print(key,total,len(f),flush=True)
-assert len(stats) == 16
+assert len(stats) == (1 if opts.warning else 16)
 (out / 'models.json').write_text(json.dumps(stats))

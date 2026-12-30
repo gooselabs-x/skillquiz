@@ -20,7 +20,7 @@ const dir = '.cache/3d/viewer/full'
 const dest = '.cache/3d/pack/Motion'
 mkdirSync(dest, { recursive: true })
 mkdirSync('public/images/result-icons', { recursive: true })
-const assets = JSON.parse(readFileSync(dir + '/models.json', 'utf8'))
+
 const size = 192,
 	count = 150
 const delay = Array.from(
@@ -39,11 +39,19 @@ try {
 		canvas.width = canvas.height = size * 2
 		window.stage = { canvas, scene: window.Studio.createScene(canvas) }
 	}, size)
-	for (const [index, id] of names.entries()) {
+	for (const [index, id] of [...names, 'warning'].entries()) {
+		const folder = id === 'warning' ? dir + '/warning' : dir
+		if (
+			!existsSync(folder + '/models.json') &&
+			process.argv.length <= 2 &&
+			id === 'warning'
+		)
+			continue
 		if (process.argv.length > 2 && !process.argv.slice(2).includes(id)) continue
+		const assets = JSON.parse(readFileSync(folder + '/models.json', 'utf8'))
 		const model = {
 			...assets[id],
-			buffer: readFileSync(dir + '/' + id + '.gz', 'base64')
+			buffer: readFileSync(folder + '/' + id + '.gz', 'base64')
 		}
 		const poses = Array.from({ length: count }, (_, i) =>
 			loopPose(id, index, i / count)
@@ -90,6 +98,12 @@ try {
 				)
 			)
 		)
+		if (id === 'warning') {
+			await sharp('.cache/3d/warning/warning.png')
+				.resize(512)
+				.webp({ quality: 94 })
+				.toFile('public/images/result-icons/warning.webp')
+		}
 		const file = dest + '/' + id
 		await sharp(pixels, {
 			raw: { width: size, height: size * count, pageHeight: size, channels: 4 }

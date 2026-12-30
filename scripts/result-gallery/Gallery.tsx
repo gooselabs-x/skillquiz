@@ -21,7 +21,7 @@ declare global {
 }
 const { samples, embed, logo, css } = window.gallery
 for (const { art } of samples) {
-	for (const files of [art.strengths, art.growth, art.recommendations]) {
+	for (const files of [art.strengths, art.growth, art.recommendations, art.notice]) {
 		if (!files) continue
 		for (const key of ['still', 'webp', 'avif'] as const) {
 			files[key] = window.gallery.images[files[key]]
