@@ -289,9 +289,3 @@ export function buildResultPdf(result: QuizResult, opts: PdfOptions): jsPDF {
 	}
 	return doc
 }
-
-export async function downloadResultPdf(result: QuizResult, opts: Omit<PdfOptions, 'fonts' | 'logo' | 'art'>, fileName: string) {
-	const { browserPdfAssets } = await import('./pdf-browser')
-	const assets = await browserPdfAssets(result)
-	buildResultPdf(result, { ...opts, ...assets }).save(fileName)
-}

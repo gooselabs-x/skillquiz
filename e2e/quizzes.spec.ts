@@ -1,7 +1,4 @@
 import { test, expect } from '@playwright/test'
-import { readFileSync } from 'fs'
-// @ts-ignore внутренний модуль без типов
-import pdfParse from 'pdf-parse/lib/pdf-parse.js'
 import { QUIZZES } from '../content/quizzes'
 import { expectNoBadText, expectNoHorizontalScroll, prepare, press, shot, SITE_URL } from './helpers'
 
@@ -78,16 +75,13 @@ for (const quiz of QUIZZES) {
 			await page.screenshot({ path: shot(info, `result-${quiz.slug}`) })
 		}
 
-		// PDF: настоящий файл, больше 10 КБ, в тексте кириллица и итог
-		const [download] = await Promise.all([page.waitForEvent('download'), press(info, page.getByTestId('download-pdf'))])
-		const file = await download.path()
-		const buf = readFileSync(file!)
-		expect(buf.length).toBeGreaterThan(10 * 1024)
-		const { text } = await pdfParse(buf)
-		expect(text).toMatch(/[а-яё]{4,}/i)
-		if (quiz.slug === 'iq') expect(text.replace(/\s/g, '')).toContain(await duration.innerText())
-		const heroTitle = (await hero.getByRole('heading', { level: 1 }).innerText()).split(/\s+/)[0]
-		expect(text.replace(/\s+/g, ' ')).toContain(heroTitle)
+		// Без входа доступен весь разбор. Файл проверяют тесты PDF и серверного сеанса.
+		await page.route('**/api/account', route => route.fulfill({ json: { login: true, signedIn: false } }))
+		await press(info, page.getByTestId('download-pdf'))
+		const login = page.getByRole('dialog', { name: 'Войдите, чтобы скачать PDF' })
+		await expect(login).toBeVisible()
+		await press(info, login.getByRole('button', { name: 'Закрыть' }))
+		await expect(login).toBeHidden()
 
 		// Шаринг: ссылки на соцсети ведут на адрес результата, копирование работает
 		const url = page.url()
@@ -111,7 +105,8 @@ for (const quiz of QUIZZES) {
 		await fresh.close()
 
 		const goals = await page.evaluate(() => (window as unknown as { __goals?: Array<{ goal: string }> }).__goals?.map(g => g.goal) ?? [])
-		expect(goals).toEqual(expect.arrayContaining(['test_complete', 'pdf_download', 'share']))
+		expect(goals).toEqual(expect.arrayContaining(['test_complete', 'share']))
+		expect(goals).not.toContain('pdf_download')
 
 		expect(errors, errors.join('\n')).toEqual([])
 	})

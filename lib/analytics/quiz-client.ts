@@ -16,10 +16,17 @@ function channel(): Attempt['source'] {
 	return 'referral'
 }
 
+// До перехода на GooseUI выбор хранился простой строкой.
+function cookieChoice() {
+	const raw = localStorage.getItem('cookieConsent')
+	if (!raw || raw === 'accepted' || raw === 'declined') return raw
+	return JSON.parse(raw)?.status
+}
+
 // Разные случайные номера для разных тестов. Нет связи с аккаунтом и Метрикой.
 function participant(slug: string): string | null {
 	try {
-		if (localStorage.getItem('cookieConsent') !== 'accepted') return null
+		if (cookieChoice() !== 'accepted') return null
 		const key = 'sq:participant:' + slug
 		const saved = localStorage.getItem(key)
 		if (saved && /^[a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{12}$/i.test(saved)) return saved
@@ -31,7 +38,7 @@ function participant(slug: string): string | null {
 
 function enabled() {
 	if (IS_PREVIEW || navigator.webdriver || !globalThis.crypto?.randomUUID) return false
-	try { return localStorage.getItem('cookieConsent') !== 'declined' } catch { return false }
+	try { return cookieChoice() !== 'declined' } catch { return false }
 }
 
 export function openAttempt(slug: string): Attempt | undefined {

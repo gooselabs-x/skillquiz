@@ -420,3 +420,52 @@ test('счётчики в каталоге и перед стартом, оди�
 	await start.screenshot({path:shot(info, 'count-start')})
 	expect(errors).toEqual([])
 })
+
+test('рейтинг статьи: выбор звезды, повтор после ошибки и сохранение голоса', async ({ page }, info) => {
+	await prepare(page)
+	const votes: { voteId: string; value: number }[] = []
+	await page.route('**/api/blog-stats*', route => {
+		const request = route.request()
+		if (request.method() === 'POST') {
+			const action = request.postDataJSON()
+			if (action.action === 'rate') {
+				votes.push(action)
+				if (votes.length === 1) return route.fulfill({ status: 503 })
+			}
+		}
+		return route.fulfill({
+			json: { views: 135, rating: votes.length > 1 ? 4.5 : 4, ratingCount: votes.length > 1 ? 2 : 1 }
+		})
+	})
+	await page.goto('/blog/kak-perestat-revnovat')
+	const stats = page.getByTestId('article-stats')
+	await expect(stats).toContainText('135 просмотров')
+	await expect(stats.getByRole('radio')).toHaveCount(5)
+	await expectNoHorizontalScroll(page)
+	if (info.project.use.isMobile) {
+		await press(info, stats.locator('label').last())
+	} else {
+		const stars = stats.getByRole('img', { name: /Средняя оценка/ })
+		const fill = (n: number) => stars.locator(':scope > span').nth(n - 1).locator('span')
+		await stats.locator('label').nth(1).hover()
+		await expect(stars).toHaveCSS('opacity', '1')
+		await expect(fill(3)).toHaveCSS('width', '0px')
+		await page.locator('article h1').hover()
+		await expect(fill(3)).toHaveCSS('width', '24px')
+		await stats.getByRole('radio').first().focus()
+		await page.keyboard.press('End')
+		await expect(fill(5)).toHaveCSS('width', '24px')
+		await expect(stats.getByRole('radio').last()).toBeFocused()
+		expect(votes).toHaveLength(0)
+		await page.keyboard.press('Enter')
+	}
+	await expect(page.getByText('Не удалось сохранить оценку. Попробуйте ещё раз')).toBeVisible()
+	await press(info, stats.locator('label').last())
+	await expect(stats.getByRole('radio')).toHaveCount(0)
+	await expect(stats).toContainText('2 оценки, средняя оценка 4,5 из 5')
+	expect(votes.map(vote => vote.value)).toEqual([5, 5])
+	expect(votes[0].voteId).toBe(votes[1].voteId)
+	await page.reload()
+	await expect(stats).toContainText('4,5')
+	await expect(stats.getByRole('radio')).toHaveCount(0)
+})

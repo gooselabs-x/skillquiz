@@ -1,0 +1,36 @@
+.stars {
+	display: grid;
+}
+.stars > div {
+	grid-area: 1 / 1;
+}
+.stars .average {
+	pointer-events: none;
+	gap: .25rem;
+	padding: .125rem;
+}
+.average svg {
+	max-width: none;
+}
+
+/* Одна видимая шкала для среднего, предпросмотра и подтверждения.
+   Над ней остаются родные радиокнопки GooseUI с рамкой фокуса. */
+.vote svg {
+	visibility: hidden;
+	pointer-events: none;
+}
+.stars[aria-busy='true'] .vote {
+	pointer-events: none;
+}
+.score {
+	min-width: 4rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.average > span > span {
+		transition: width 135ms ease-out;
+	}
+	.stars[data-preview] .average > span > span {
+		transition-duration: 85ms;
+	}
+}

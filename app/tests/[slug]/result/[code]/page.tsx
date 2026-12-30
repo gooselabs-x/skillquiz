@@ -109,7 +109,8 @@ export default async function ResultPage({ params }: Props) {
 								<div className='border-t p-4 sm:px-8 sm:py-5' data-no-print>
 									<div className='flex flex-wrap items-center justify-between gap-x-6 gap-y-2'>
 										<ResultActions
-											result={result}
+											quiz={slug}
+											code={code}
 											quizTitle={quiz.title}
 											url={url}
 											shareText={`Мой результат в тесте «${quiz.title}» · ${headlineText(h)}`}

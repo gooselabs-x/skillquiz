@@ -2,6 +2,7 @@ import { pageMetadata } from '@/lib/seo/metadata'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import Image from 'next/image'
+import { ArticleStats } from '@/components/blog/ArticleStats'
 import { ArticleCard } from '@/components/blog/ArticleCard'
 import { relatedPosts, postQuizzes } from '@/lib/seo/related'
 import { CATEGORIES } from '@/lib/quiz/categories'
@@ -118,42 +119,40 @@ export default async function PostPage({ params }: Props) {
 					<h1 className='text-3xl leading-[1.1] text-balance sm:text-5xl lg:text-6xl'>
 						{post.title}
 					</h1>
-					<div className='mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground sm:text-sm'>
-						<span className='inline-flex items-center gap-2'>
+					<div className='mt-4 flex flex-wrap items-center justify-between gap-x-5 gap-y-3 text-xs text-muted-foreground sm:text-sm'>
+						<div className='flex items-center gap-3'>
 							{author.picture && (
 								<Image
 									src={author.picture}
 									alt=''
-									width={32}
-									height={32}
+									width={40}
+									height={40}
 									className='rounded-full'
 								/>
 							)}
-							Автор
-							{author.url ? (
-								<Link
-									rel='author'
-									href={author.url}
-									className='cursor-pointer font-semibold text-foreground underline underline-offset-4'
-								>
-									{author.name}
-								</Link>
-							) : (
-								author.name
-							)}
-						</span>
-						<span aria-hidden='true'>·</span>
-						<time dateTime={post.date}>{formatDate(post.date, 'ru-RU')}</time>
-						<span aria-hidden='true'>·</span>
-						<span>{readingMinutes(post.content)} мин чтения</span>
-						{post.updated && post.updated !== post.date && (
-							<span>
-								Обновлено{' '}
-								<time dateTime={post.updated}>
-									{formatDate(post.updated, 'ru-RU')}
-								</time>
-							</span>
-						)}
+							<div>
+								{author.url ? (
+									<Link
+										rel='author'
+										href={author.url}
+										className='cursor-pointer font-semibold text-foreground underline underline-offset-4'
+									>
+										{author.name}
+									</Link>
+								) : (
+									author.name
+								)}
+								<div className='mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1'>
+									<time dateTime={post.date}>{formatDate(post.date, 'ru-RU')}</time>
+									<span aria-hidden='true'>·</span>
+									<span>{readingMinutes(post.content)} мин чтения</span>
+									{post.updated && post.updated !== post.date && (
+										<span>Обновлено <time dateTime={post.updated}>{formatDate(post.updated, 'ru-RU')}</time></span>
+									)}
+								</div>
+							</div>
+						</div>
+						<ArticleStats key={post.slug} postId={post.slug} />
 					</div>
 					<p className='mt-4 text-lg leading-snug text-pretty text-muted-foreground sm:text-xl'>
 						{formatDescription(post.excerpt)}

@@ -36,6 +36,7 @@ describe.skipIf(!url)('личный кабинет', async () => {
 	const loginRoute = await import('@/app/api/account/login/route')
 	const logoutRoute = await import('@/app/api/account/logout/route')
 	const resultsRoute = await import('@/app/api/account/results/route')
+	const pdfRoute = await import('@/app/api/account/pdf/route')
 
 	let ip = 0
 	/** Каждый запрос с нового адреса, чтобы ограничение частоты не мешало остальным проверкам */
@@ -68,6 +69,22 @@ describe.skipIf(!url)('личный кабинет', async () => {
 		await (await getDb()).query('TRUNCATE accounts, account_codes, account_sessions, account_results CASCADE')
 	})
 	afterAll(async () => (await getDb()).end())
+
+	it('PDF требует действующего сеанса, не сохраняет чужой разбор и закрывается при выходе', async () => {
+		const pdf = (token?: string, code = stress) => pdfRoute.POST(request('POST', { quiz: 'stress-level', code }, token))
+		expect((await pdf()).status).toBe(401)
+		expect((await pdf('invalid')).status).toBe(401)
+		const { token } = await login('report@example.com')
+		expect((await pdf(token, 'a1')).status).toBe(400)
+		const file = await pdf(token)
+		expect(file.status).toBe(200)
+		expect(file.headers.get('content-type')).toBe('application/pdf')
+		expect(file.headers.get('cache-control')).toContain('no-store')
+		expect(Buffer.from(await file.arrayBuffer()).subarray(0, 5).toString()).toBe('%PDF-')
+		expect(await history(token)).toEqual([])
+		await logoutRoute.POST(request('POST', { items: [] }, token))
+		expect((await pdf(token)).status).toBe(401)
+	})
 
 	it('история браузера переезжает в кабинет и видна с другого устройства', async () => {
 		const phone = await login('Anna@Example.com', [

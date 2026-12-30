@@ -179,7 +179,7 @@ function Gallery() {
 									afterHero={
 									<div className='border-t p-4 sm:px-8 sm:py-5'>
 										<div className='flex flex-wrap items-center justify-between gap-x-6 gap-y-2'>
-											{!embed && <ResultActions result={result} quizTitle={result.title} url={sample.url} shareText={result.title} />}
+											{!embed && <ResultActions quiz={result.quiz} code={sample.url.split('/').pop()!} quizTitle={result.title} url={sample.url} shareText={result.title} />}
 											<nav className='flex flex-wrap gap-x-4' aria-label='Разделы результата'>
 												{navigation.map(item => (
 													<a key={item.href} href={item.href} className='inline-flex min-h-10 cursor-pointer items-center gap-1 text-sm font-semibold text-ink hover:underline'>
