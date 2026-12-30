@@ -18,8 +18,8 @@ export function timeStats(seconds: Array<number | null>) {
 }
 
 export const studies = [
-	{ label: 'ICAR (2025)', url: 'https://www.mdpi.com/2079-3200/13/12/154', text: '30 матриц, среднее время — 9 мин 57 с.' },
-	{ label: 'Матрицы Равена (2023)', url: 'https://www.mdpi.com/2079-3200/11/6/120', text: '18 заданий, медиана — 11 мин 17 с.' }
+	{ label: 'ICAR (2025)', url: 'https://www.mdpi.com/2079-3200/13/12/154', text: '30 матриц, среднее время 9 мин 57 с.' },
+	{ label: 'Матрицы Равена (2023)', url: 'https://www.mdpi.com/2079-3200/11/6/120', text: '18 заданий, медиана 11 мин 17 с.' }
 ]
 export const studyNote = 'Оба замера относятся к матрицам. В SkillQuiz есть ещё ряды, словесные задачи и вращение фигур, поэтому время нельзя сравнивать напрямую.'
 export const timerNote = 'Секундомер учитывает перерывы. Скорость не влияет на балл.'
@@ -31,7 +31,7 @@ export function timingSummary(durationSec?: number, stats?: StatsResponse | null
 	const mean = time?.meanSec != null ? formatTime(time.meanSec) : null
 	const note = !time || stats?.offline
 		? 'Среднее время SkillQuiz сейчас недоступно.'
-		: mean ? `Количество замеров в SkillQuiz — ${time.count}.`
+		: mean ? `Число замеров в SkillQuiz составляет ${time.count}.`
 			: `Среднее время SkillQuiz появится после ${MIN_SAMPLE} замеров. Пока собрано ${time.count} из ${MIN_SAMPLE}.`
 	return { own, mean, note }
 }

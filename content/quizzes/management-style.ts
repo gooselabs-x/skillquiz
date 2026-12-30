@@ -256,7 +256,7 @@ export default defineTypologyQuiz({
 	template: {
 		add: [
 			{
-				title: 'Где этот стиль работает лучше всего',
+				title: 'Где этот стиль работает лучше всего?',
 				after: 'strengths',
 				items: {
 					autocratic: [

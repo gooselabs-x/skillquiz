@@ -218,7 +218,7 @@ export default defineLevelQuiz({
 	template: {
 		add: [
 			{
-				title: 'Как это обычно проявляется',
+				title: 'Как это обычно проявляется?',
 				after: 'description',
 				items: {
 					veryLow: [

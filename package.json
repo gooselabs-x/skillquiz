@@ -22,6 +22,7 @@
 		"seo:map": "python3 scripts/seo-map.py",
 		"results:map": "tsx scripts/result-map.ts",
 		"results:gallery": "tsx scripts/result-gallery/build.ts",
+		"analytics:quizzes": "tsx scripts/quiz-analytics.ts",
 		"blog:new": "tsx scripts/blog.ts new",
 		"blog:prepare": "tsx scripts/blog.ts prepare",
 		"blog:check": "tsx scripts/blog.ts check",

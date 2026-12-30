@@ -234,7 +234,7 @@ const profileQuiz = z
 		profileSummary: text,
 		scales: z.record(id, scaleDef),
 		questions: z.array(pointsQuestion).min(5),
-		template: templateSchema(['comparison'], TEMPLATES.profile, { charts })
+		template: templateSchema(['comparison'], TEMPLATES.profile, { charts, interactiveScales: z.boolean().optional() })
 	})
 	.strict()
 
@@ -397,6 +397,7 @@ const secondaryData = z.object({ title: text, typeTitle: text, text, percent }).
 const comparisonData = z
 	.object({
 		quiz: slug,
+		quizTitle: text,
 		kind: z.enum(['level', 'index', 'profile', 'typology', 'knowledge', 'calculator']),
 		metrics: z.array(z.object({ key: id, label: text, value: finite }).strict()),
 		type: z.object({ id, title: text }).strict().nullable()

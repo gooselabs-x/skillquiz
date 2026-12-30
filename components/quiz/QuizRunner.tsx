@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
+import { CompletionCount } from '@/components/quiz/CompletionCount'
 import { useRouter } from 'next/navigation'
 import { ArrowLeft, ArrowRight, Check, Clock, ListChecks, Loader2, RotateCcw } from 'lucide-react'
 import { Button } from '@/components/gooseui/button'
@@ -16,6 +17,9 @@ import { QUIZ_ICONS } from '@/lib/quiz/quiz-icons'
 import { addResult, useHistory } from '@/lib/account/history'
 import { decodeAnswers, encodeAnswers } from '@/lib/quiz/codec'
 import { progressKey, readProgress, type Progress } from '@/lib/quiz/progress'
+import { advanceAttempt, openAttempt } from '@/lib/analytics/quiz-client'
+import { parseAttempt, type Attempt } from '@/lib/analytics/attempt'
+import { IS_PREVIEW } from '@/lib/site'
 import { reachGoal } from '@/lib/analytics/goals'
 import { questionsLabel, minutesLabel } from '@/lib/utils/pluralize'
 
@@ -39,18 +43,33 @@ export function QuizRunner({ quiz }: { quiz: RunnerQuiz }) {
 	const { entries } = useHistory()
 	const [startedAt, setStartedAt] = useState(0)
 	const rootRef = useRef<HTMLDivElement>(null)
+	const attempt = useRef<Attempt | undefined>(undefined)
+	const opened = useRef<string | null>(null)
 	const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
 	// Восстановление: обновили страницу посреди теста — продолжаем с того же вопроса
 	useEffect(() => {
+		if (opened.current === quiz.slug) return
+		opened.current = quiz.slug
 		const restart = new URLSearchParams(window.location.search).get('restart') === '1'
+		const saved = readProgress(quiz.slug, total, !!quiz.timing)
+		const previous = parseAttempt(saved?.attempt, total)
 		if (restart) {
-			localStorage.removeItem(progressKey(quiz.slug))
+			if (previous) advanceAttempt(quiz.slug, previous, { restarted: true })
+			try { localStorage.removeItem(progressKey(quiz.slug)) } catch { /* Хранилище отключено */ }
 			window.history.replaceState(null, '', window.location.pathname)
 		}
-		const saved = restart ? null : readProgress(quiz.slug, total, !!quiz.timing)
-		// Состояние из localStorage доступно только после монтирования
-		if (saved) {
+		if (restart || !saved) {
+			attempt.current = advanceAttempt(quiz.slug, openAttempt(quiz.slug), {})
+		} else {
+			attempt.current = advanceAttempt(quiz.slug, previous ?? openAttempt(quiz.slug), {
+				question: saved.index + 1,
+				answered: saved.answers.filter(a => a !== null).length,
+				resumes: (previous?.resumes ?? 0) + 1
+			})
+			try {
+				localStorage.setItem(progressKey(quiz.slug), JSON.stringify({ ...saved, attempt: attempt.current }))
+			} catch { /* Продолжаем без хранилища */ }
 			setAnswers(saved.answers)
 			setIndex(saved.index)
 			setStartedAt(saved.startedAt)
@@ -75,7 +94,7 @@ export function QuizRunner({ quiz }: { quiz: RunnerQuiz }) {
 	const save = useCallback(
 		(nextAnswers: Array<number | null>, nextIndex: number, startTime = startedAt) => {
 			try {
-				const p: Progress = { v: 1, answers: nextAnswers, index: nextIndex, startedAt: startTime }
+				const p: Progress = { v: 1, answers: nextAnswers, index: nextIndex, startedAt: startTime, attempt: attempt.current }
 				localStorage.setItem(progressKey(quiz.slug), JSON.stringify(p))
 			} catch {
 				// приватный режим Safari: работаем без сохранения
@@ -110,6 +129,11 @@ export function QuizRunner({ quiz }: { quiz: RunnerQuiz }) {
 
 	const start = () => {
 		const now = Date.now()
+		if (attempt.current?.question) {
+			advanceAttempt(quiz.slug, attempt.current, { restarted: true })
+			attempt.current = openAttempt(quiz.slug)
+		}
+		attempt.current = advanceAttempt(quiz.slug, attempt.current, { question: 1 })
 		setStartedAt(now)
 		const empty = Array(total).fill(null)
 		setAnswers(empty)
@@ -127,11 +151,14 @@ export function QuizRunner({ quiz }: { quiz: RunnerQuiz }) {
 			const code = encodeAnswers(final)
 			const durationSec = elapsedSeconds(startedAt, endedAt)
 			// Анонимная статистика для сравнения. Автотесты (webdriver) не пишем
-			if (!navigator.webdriver) {
+			if (!navigator.webdriver && !IS_PREVIEW) {
+				const snapshot = advanceAttempt(quiz.slug, attempt.current, {}, true)
 				fetch('/api/results', {
 					method: 'POST',
 					headers: { 'Content-Type': 'application/json' },
-					body: JSON.stringify({ quiz: quiz.slug, code, durationSec }),
+					body: JSON.stringify({ quiz: quiz.slug, code, durationSec, attempt: snapshot }),
+					credentials: 'omit',
+					referrerPolicy: 'no-referrer',
 					keepalive: true
 				}).catch(() => undefined)
 			}
@@ -158,6 +185,12 @@ export function QuizRunner({ quiz }: { quiz: RunnerQuiz }) {
 			setResumed(false)
 			const isLast = index === total - 1
 			const nextIndex = isLast ? index : index + 1
+			const last = attempt.current
+			attempt.current = advanceAttempt(quiz.slug, last, {
+				question: nextIndex + 1,
+				answered: next.filter(a => a !== null).length,
+				changes: (last?.changes ?? 0) + Number(answers[index] !== null && answers[index] !== option)
+			}, isLast)
 			save(next, nextIndex)
 			timer.current = setTimeout(() => {
 				setPending(null)
@@ -175,7 +208,7 @@ export function QuizRunner({ quiz }: { quiz: RunnerQuiz }) {
 				}
 			}, ADVANCE_DELAY)
 		},
-		[answers, finish, index, pending, phase, save, total]
+		[answers, finish, index, pending, phase, quiz.slug, save, total]
 	)
 
 	const back = useCallback(() => {
@@ -191,6 +224,9 @@ export function QuizRunner({ quiz }: { quiz: RunnerQuiz }) {
 			setPhase('start')
 			return
 		}
+		attempt.current = advanceAttempt(quiz.slug, attempt.current, {
+			question: index, backs: (attempt.current?.backs ?? 0) + 1
+		})
 		setDirection('back')
 		setIndex(index - 1)
 		save(answers, index - 1)
@@ -202,6 +238,7 @@ export function QuizRunner({ quiz }: { quiz: RunnerQuiz }) {
 			if (answers.every(a => a !== null)) finish(answers as number[])
 			return
 		}
+		attempt.current = advanceAttempt(quiz.slug, attempt.current, { question: index + 2 })
 		setDirection('fwd')
 		setIndex(index + 1)
 		save(answers, index + 1)
@@ -245,6 +282,7 @@ export function QuizRunner({ quiz }: { quiz: RunnerQuiz }) {
 						<ListChecks className='h-4 w-4' aria-hidden='true' />
 						{questionsLabel(total)}
 					</span>
+					<CompletionCount slug={quiz.slug} detailed />
 				</p>
 				<h1 className='mt-4 text-3xl leading-tight sm:text-4xl lg:text-5xl compact:mt-3 compact:text-[1.75rem] compact:leading-tight'>{quiz.title}</h1>
 				<p className='mt-3 font-heading text-xl leading-snug text-muted-foreground sm:text-2xl compact:mt-2 compact:text-lg compact:leading-snug'>{quiz.question}</p>

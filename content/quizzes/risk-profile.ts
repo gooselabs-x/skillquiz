@@ -312,7 +312,7 @@ export default defineLevelQuiz({
 	template: {
 		add: [
 			{
-				title: 'Как обычно распределяют деньги при таком профиле',
+				title: 'Как обычно распределяют деньги при таком профиле?',
 				after: 'description',
 				items: {
 					conservative: [

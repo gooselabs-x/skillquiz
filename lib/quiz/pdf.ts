@@ -1,10 +1,11 @@
 /** Раскладка PDF в миллиметрах, кегли в пунктах. Текст и диаграммы остаются векторными. */
+import { formatDescription } from '../utils'
 import { resultFills } from './gauge'
-import { CARD_TITLES } from './result-art'
+import { CARD_TITLES, usesWarningIcon } from './result-art'
 import { studies, studyNote, timerNote, timingSummary } from './timing'
 import { comparisonSummary } from './comparison'
 import type { jsPDF } from 'jspdf'
-import type { AnswerReviewData, QuizResult, ResultBlock } from './blocks'
+import type { AnswerReviewData, HeroData, QuizResult, ResultBlock } from './blocks'
 import type { StatsResponse } from './stats-types'
 import type { PdfArtwork } from './pdf-art'
 import { CATEGORY_UI } from './category-ui'
@@ -45,6 +46,41 @@ export function buildResultPdf(result: QuizResult, opts: PdfOptions): jsPDF {
 		return { h: Math.max(title.h, rhs.h), draw(x, y) {
 			title.draw(x, y)
 			rhs.draw(x + INNER - vw, y)
+		} }
+	}
+
+	function hero(data: HeroData): Piece {
+		const side = 34
+		const w = INNER - side - 5
+		const percent = data.value?.endsWith('%')
+		const digits = percent ? data.value?.slice(0, -1) : data.value
+		const heading = text(data.title, w, 20, 'heading')
+		const value = digits && text(digits, w, percent ? 30 : 19, 'heading')
+		const caption = data.valueCaption && text(data.valueCaption, w, 8, 'semibold')
+		const numberW = digits ? width(digits, percent ? 30 : 19, 'heading') + (percent ? 6 : 0) : 0
+		const scoreW = Math.max(numberW, data.valueCaption ? width(data.valueCaption, 8, 'semibold') : 0)
+		const offset = digits ? scoreW + 10 : 0
+		const description = text(formatDescription(data.summary), w - offset, 10.5)
+		const scoreH = (value ? value.h : 0) + (caption ? caption.h + 1 : 0)
+		const detail: Piece = {
+			h: Math.max(scoreH, description.h),
+			draw(x, y) {
+				if (value && digits) {
+					const top = y + (detail.h - scoreH) / 2
+					value.draw(x, top)
+					if (percent) text('%', 8, 13, 'heading').draw(x + numberW - 5.5, top + 0.6)
+					if (caption) caption.draw(x, top + value.h + 1)
+					const line = x + scoreW + 5
+					doc.setDrawColor(...ink).setLineWidth(0.35).line(line, y + 1, line, y + detail.h - 1)
+				}
+				description.draw(x + offset, y + (detail.h - description.h) / 2)
+			}
+		}
+		const body = stack([text(data.eyebrow.toUpperCase(), w, 9.5, 'semibold'), heading, detail], 3)
+		const h = Math.max(side, body.h)
+		return { h, draw(x, y) {
+			body.draw(x, y + (h - body.h) / 2)
+			image('hero', x + INNER - side, y + (h - side) / 2, side)
 		} }
 	}
 
@@ -106,25 +142,15 @@ export function buildResultPdf(result: QuizResult, opts: PdfOptions): jsPDF {
 
 	function section(block: ResultBlock): Section {
 		switch (block.type) {
-			case 'hero': {
-				const d = block.data
-				const eyebrow = text(d.eyebrow.toUpperCase(), INNER - 13, 9.5, 'semibold')
-				const badge: Piece = { h: Math.max(9, eyebrow.h), draw(x, y) {
-					box(x, y, 9, 9, white, 2.4, 0.4)
-					image('hero', x + 1.6, y + 1.6, 5.8)
-					eyebrow.draw(x + 12, y + Math.max(0, (9 - eyebrow.h) / 2))
-				} }
-				const heading = d.value ? row(d.title, d.value, 22, 'heading') : text(d.title, INNER, 22, 'heading')
-				const title = d.valueCaption ? stack([heading, row('', d.valueCaption, 9)], 0.6) : heading
-				return { fill: accent, items: [stack([badge, title, text(d.summary, INNER, 11.5)], 3)] }
-			}
+			case 'hero':
+				return { fill: accent, items: [hero(block.data)] }
 			case 'timing': {
 				const { own, mean, note } = timingSummary(opts.durationSec, opts.stats)
 				const items: Piece[] = []
 				if (own) items.push(row('Ваше время', own, 12))
 				if (mean) items.push(row('Среднее по SkillQuiz', mean, 12))
 				items.push(text((own ? timerNote + ' ' : '') + note))
-				for (const study of studies) items.push(text(study.label + ' — ' + study.text, INNER, 9.5))
+				for (const study of studies) items.push(text(study.label + '. ' + study.text, INNER, 9.5))
 				items.push(text(studyNote, INNER, 9.5, 'regular', muted))
 				return { title: block.data.title, icon: 'timer', items: [stack(items, 1.6)] }
 			}
@@ -199,9 +225,9 @@ export function buildResultPdf(result: QuizResult, opts: PdfOptions): jsPDF {
 				])] }
 			case 'comparison': {
 				const { rows, share, note } = comparisonSummary(block.data, opts.stats)
-				const items = rows.map(r => bar(r.label, `${r.value}-й процентиль`, r.value))
-				if (share) items.push(text(`Тип «${share.title}» встречается в ${share.value}% результатов.`))
-				items.push(text(note, INNER, 9.5, 'regular', muted))
+				const items = rows.map(r => text((block.data.metrics.length > 1 ? r.label + '. ' : '') + formatDescription(r.text)))
+				if (share) items.push(text(`Тип «${share.title}» встречается в ${share.value}% результатов`))
+				items.push(text(formatDescription(note), INNER, 9.5, 'regular', muted))
 				return { title: 'Сравнение с другими', icon: 'people', items }
 			}
 			case 'answerReview':
@@ -224,13 +250,13 @@ export function buildResultPdf(result: QuizResult, opts: PdfOptions): jsPDF {
 				const note = block.data.kind === 'psychology'
 					? 'Это не диагноз и не замена консультации специалиста. Тест помогает посмотреть на себя со стороны, но учитывает только ваши ответы на вопросы, а не всю жизненную ситуацию.'
 					: 'Это не индивидуальная инвестиционная или финансовая рекомендация. Расчёт ориентировочный и строится только на ваших ответах.'
-				const size = block.data.seekHelp ? 10 : 5
+				const size = usesWarningIcon(block.data) ? 10 : 5
 				const inset = size + 3
 				const lines = [text(note, INNER - inset, 9.5, 'regular', muted)]
 				if (block.data.seekHelp) lines.push(text('Ваш результат говорит о том, что стоит поговорить с психологом или врачом. Если вам сейчас очень плохо или появились мысли о самоповреждении, звоните 112.', INNER - inset, 9.5, 'semibold'))
 				const body = stack(lines)
 				return { fill: white, items: [{
-					h: body.h, draw(x, y) { image('notice', x, y, size); body.draw(x + inset, y) }
+					h: Math.max(body.h, size), draw(x, y) { image('notice', x, y, size); body.draw(x + inset, y) }
 				}] }
 			}
 			default: {

@@ -339,7 +339,9 @@ export interface ProfileQuiz<S extends string = string> extends QuizMeta {
 	profileSummary: string
 	scales: Record<S, ScaleDef>
 	questions: PointsQuestion<S>[]
-	template?: TemplateOverride<ProfileOmittable, S, ProfileSlot> & ChartTemplate<S>
+	template?:
+		| (TemplateOverride<ProfileOmittable, S, ProfileSlot> & ChartTemplate<S> & { interactiveScales?: false })
+		| (TemplateOverride<ProfileOmittable, S, Exclude<ProfileSlot, 'scaleDetails'>> & { interactiveScales: true })
 }
 
 /* ------------------------------------------------------------------ */

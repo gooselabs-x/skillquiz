@@ -13,6 +13,8 @@ import { QUIZ_ICONS } from '@/lib/quiz/quiz-icons'
 import { resultSections } from '@/lib/quiz/result-navigation'
 import type { Sample } from './build'
 import './gallery.css'
+import { ResultHero } from '@/components/quiz/result/ResultHero'
+import { ComparisonPreview, ComparisonControls } from './ComparisonPreview'
 
 declare global {
 	interface Window {
@@ -20,8 +22,8 @@ declare global {
 	}
 }
 const { samples, embed, logo, css } = window.gallery
-for (const { art } of samples) {
-	for (const files of [art.strengths, art.growth, art.recommendations, art.notice]) {
+for (const { art, categoryArt } of samples) {
+	for (const files of [categoryArt, art.strengths, art.growth, art.recommendations, art.notice]) {
 		if (!files) continue
 		for (const key of ['still', 'webp', 'avif'] as const) {
 			files[key] = window.gallery.images[files[key]]
@@ -29,7 +31,7 @@ for (const { art } of samples) {
 	}
 }
 const storageKey = 'skillquiz.gallery.v1'
-type Review = { decision?: 'ok' | 'revise'; note?: string }
+type Review = { position?: string; heroLayout?: string; decision?: 'ok' | 'revise'; note?: string }
 type Reviews = Record<string, Review>
 const number = (i: number) => String(i + 1).padStart(2, '0')
 const decision = (item?: Review) => item?.decision === 'ok' ? 'Утверждено' : item?.decision === 'revise' ? 'На доработку' : 'Без решения'
@@ -44,6 +46,8 @@ function readReviews(): Reviews {
 function Gallery() {
 	const [index, select] = useState(0)
 	const [width, setWidth] = useState('wide')
+	const [variant, setVariant] = useState('3')
+	const [total, setTotal] = useState('18')
 	const [reviews, setReviews] = useState<Reviews>(readReviews)
 	const [temporary, setTemporary] = useState(false)
 	const [notes, showNotes] = useState(false)
@@ -53,15 +57,21 @@ function Gallery() {
 	const { slug, category, label, name, result } = sample
 	const color = CATEGORY_UI[category].color
 	const current = reviews[slug] ?? {}
+	const blocks = result.blocks
 	const approved = samples.filter(s => reviews[s.slug]?.decision === 'ok').length
 	const report = samples.map((s, i) => {
 		const item = reviews[s.slug]
-		return `${number(i)}. ${s.name} — ${decision(item)}${item?.note ? '\n' + item.note : ''}`
+		return `${number(i)}. ${s.name} · ${decision(item)}${item?.heroLayout ? ' · Шапка №' + item.heroLayout : ''}${item?.position ? ' · Место №' + item.position : ''}${item?.note ? '\n' + item.note : ''}`
 	}).join('\n\n')
 	function update(patch: Review) {
 		const next = { ...reviews, [slug]: { ...current, ...patch } }
 		setReviews(next)
 		try { localStorage.setItem(storageKey, JSON.stringify(next)) } catch { setTemporary(true) }
+	}
+	function review(action: 'ok' | 'revise') {
+		const next = current.decision === action ? undefined : action
+		update({ decision: next, heroLayout: '2', position: next ? '2' : undefined })
+		showNotes(next === 'revise')
 	}
 	function change(i: number) {
 		select(i)
@@ -71,8 +81,19 @@ function Gallery() {
 	useEffect(() => {
 		viewport.current?.scrollTo(0, 0)
 	}, [index, width, summary])
-	const navigation = resultSections(result.blocks)
-	const chart = result.blocks.findIndex(b => b.type === 'scaleChart')
+	const hero = blocks.find(b => b.type === 'hero')
+	const comparison = blocks.find(b => b.type === 'comparison')
+	function revealComparison() {
+		const panel = viewport.current
+		const block = panel?.querySelector('[data-block="comparison"]')
+		if (!panel || !block) return
+		const { top, bottom } = block.getBoundingClientRect()
+		const bounds = panel.getBoundingClientRect()
+		if (top >= bounds.top + 60 && bottom <= bounds.bottom - 60) return
+		block.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })
+	}
+	const navigation = resultSections(blocks)
+	const chart = blocks.findIndex(b => b.type === 'scaleChart')
 	if (chart >= 0 && !navigation.some(s => s.href === '#result-scaleChart-' + chart)) {
 		navigation.unshift({ href: '#result-scaleChart-' + chart, label: 'Диаграмма' })
 	}
@@ -108,7 +129,7 @@ function Gallery() {
 				</div>
 			</aside>
 			<div className='work'>
-				<header className='toolbar'>
+				<header className='toolbar' style={{ '--color-primary':color } as CSSProperties}>
 					<div className='heading'>
 						<span>{number(index)} / {number(samples.length - 1)}</span>
 						<b>{label}</b>
@@ -123,6 +144,10 @@ function Gallery() {
 					<Button variant='outline' size='icon' aria-label='Следующий вариант'
 						onClick={() => change((index + 1) % samples.length)}><ChevronRight /></Button>
 				</header>
+				{!summary && comparison && (
+					<ComparisonControls variant={variant} total={total} setVariant={setVariant} setTotal={setTotal}
+						reveal={() => requestAnimationFrame(revealComparison)} color={color} />
+				)}
 				<div className='viewport' ref={viewport} tabIndex={0} aria-label='Просмотр результата'
 					onClick={event => {
 						const link = (event.target as Element).closest('a[href^="#"]')
@@ -147,7 +172,11 @@ function Gallery() {
 					) : (
 						<div className={'sheet ' + width} style={{ '--color-primary':color } as CSSProperties}>
 							<ResultStats key={slug} enabled quiz={slug} code='demo' exampleDurationSec={sample.durationSec}>
-								<ResultBlocks art={sample.art} slug={slug} category={category} blocks={result.blocks} afterHero={
+								<ResultBlocks art={sample.art} slug={slug} category={category} blocks={blocks}
+									hero={hero && <ResultHero data={hero.data} category={category} files={sample.categoryArt} />}
+									comparison={comparison && <ComparisonPreview variant={variant} total={Number(total)}
+										data={comparison.data} />}
+									afterHero={
 									<div className='border-t p-4 sm:px-8 sm:py-5'>
 										<div className='flex flex-wrap items-center justify-between gap-x-6 gap-y-2'>
 											{!embed && <ResultActions result={result} quizTitle={result.title} url={sample.url} shareText={result.title} />}
@@ -175,10 +204,10 @@ function Gallery() {
 							{notes ? <X /> : <PencilLine />}<span>{current.note ? 'Есть заметка' : 'Комментарий'}</span>
 						</Button>
 						<Button variant='outline' className='revise' aria-pressed={current.decision === 'revise'}
-							onClick={() => { update({decision:current.decision === 'revise' ? undefined : 'revise'}); showNotes(current.decision !== 'revise') }}>
+							onClick={() => review('revise')}>
 							На доработку
 						</Button>
-						<Button className='ok' aria-pressed={current.decision === 'ok'} onClick={() => { update({decision:current.decision === 'ok' ? undefined : 'ok'}); showNotes(false) }}>
+						<Button className='ok' aria-pressed={current.decision === 'ok'} onClick={() => review('ok')}>
 							<Check />{current.decision === 'ok' ? 'Утверждено' : 'Утвердить'}
 						</Button>
 					</div>

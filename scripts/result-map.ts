@@ -21,16 +21,16 @@ const rows = QUIZZES.map(quiz => {
 		quiz, plan,
 		row: [
 			`[${quiz.title}](../content/quizzes/${quiz.slug}.ts)`,
-			quiz.kind, plan.pattern, visuals.join(' · ') || '—',
-			reviews.map(b => b.data.topic?.label ?? 'Все задания').join(', ') || '—',
-			extras.join(', ') || '—'
+			quiz.kind, plan.pattern, visuals.join(' · ') || 'Нет',
+			reviews.map(b => b.data.topic?.label ?? 'Все задания').join(', ') || 'Нет',
+			extras.join(', ') || 'Нет'
 		]
 	}
 })
 
 const lines = [
 	'# Карта результатов SkillQuiz', '',
-	`Всего тестов — ${rows.length}. Команда для обновления карты по примерам ответов — \`pnpm results:map\`. [Правила настройки](quiz-architecture.md#переопределение-шаблона).`,
+	`Всего тестов: ${rows.length}. Для обновления карты по примерам ответов запустите \`pnpm results:map\`. [Правила настройки](quiz-architecture.md#переопределение-шаблона).`,
 	'', '## Общие блоки и различия', '',
 	'| Шаблон | Тестов | Порядок блоков без дополнительных списков |',
 	'|---|---:|---|'

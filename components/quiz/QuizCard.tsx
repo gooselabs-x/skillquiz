@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { CompletionCount } from '@/components/quiz/CompletionCount'
 import { ArrowRight, Clock, ListChecks } from 'lucide-react'
 import type { QuizCard as Card } from '@/lib/quiz/catalog'
 import { CATEGORY_UI } from '@/lib/quiz/category-ui'
@@ -53,6 +54,7 @@ export function QuizCard({ quiz, className, layout = 'tile' }: Props) {
 						<ListChecks className='h-3.5 w-3.5' aria-hidden='true' />
 						{questionsLabel(quiz.questions)}
 					</span>
+					<CompletionCount slug={quiz.slug} />
 					<PassedMark slug={quiz.slug} />
 				</span>
 				{!row && (

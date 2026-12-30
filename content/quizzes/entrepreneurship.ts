@@ -588,7 +588,7 @@ export default defineIndexQuiz({
 	template: {
 		add: [
 			{
-				title: 'С какого формата бизнеса начать',
+				title: 'С какого формата бизнеса начать?',
 				after: 'description',
 				items: {
 					low: [

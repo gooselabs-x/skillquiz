@@ -8,22 +8,18 @@ export const resultFills: Record<'mint' | 'yellow' | 'red', RGB> = {
 	red: [255, 209, 209]
 }
 
-export function gaugeStyles(segments: GaugeData['segments']) {
+export function gaugeColors(segments: GaugeData['segments']): RGB[] {
 	// У шкал без оценки (например, интроверсия) нет «хорошего» и «плохого» края.
-	const neutral = segments.every(s => s.tone === 'neutral')
-	const hasWarning = segments.some(s => s.tone === 'warn')
+	if (segments.every(s => s.tone === 'neutral')) {
+		return segments.map(({ active }) =>
+			active ? [78, 93, 128] : [196, 204, 218]
+		)
+	}
 	const palette: Record<GaugeData['segments'][number]['tone'], RGB> = {
 		good: resultFills.mint,
 		neutral: resultFills.yellow,
 		warn: resultFills.red,
 		alert: resultFills.red
 	}
-	return segments.map(({ tone, active }) => ({
-		color: neutral
-			? active
-				? ([78, 93, 128] as RGB)
-				: ([196, 204, 218] as RGB)
-			: palette[tone],
-		striped: hasWarning && tone === 'alert'
-	}))
+	return segments.map(s => palette[s.tone])
 }

@@ -1,5 +1,5 @@
 import type { GaugeData, ScaleChartData } from './blocks'
-import { gaugeStyles } from './gauge'
+import { gaugeColors } from './gauge'
 import { clean, ink, INNER, muted, stack, tint, white, type Color, type Layout, type Piece } from './pdf-layout'
 
 export function charts(l: Layout, accent: Color) {
@@ -12,7 +12,7 @@ export function charts(l: Layout, accent: Color) {
 		doc.setDrawColor(...ink).setLineWidth(0.38).roundedRect(x, y, w, h, h / 2, h / 2)
 	}
 	function gauge(data: GaugeData): Piece {
-		const fills = gaugeStyles(data.segments)
+		const colors = gaugeColors(data.segments)
 		let row = 0
 		let left = 0
 		const legend = data.segments.map((s, i) => {
@@ -23,7 +23,7 @@ export function charts(l: Layout, accent: Color) {
 				left = 0
 				row++
 			}
-			const point = { left, row, s, label, ...fills[i] }
+			const point = { left, row, s, label, color: colors[i] }
 			left += w + 4
 			return point
 		})
@@ -38,14 +38,7 @@ export function charts(l: Layout, accent: Color) {
 				for (const [i, segment] of data.segments.entries()) {
 					const sx = x + INNER * segment.from / 100
 					const w = INNER * (segment.to - segment.from) / 100
-					doc.setFillColor(...fills[i].color).rect(sx, y + 10, w, 5, 'F')
-					if (fills[i].striped) {
-						doc.saveGraphicsState()
-						doc.rect(sx, y + 10, w, 5, null).clip().discardPath()
-						doc.setDrawColor(...ink).setLineWidth(0.25)
-						for (let dx = -5; dx < w; dx += 2.4) doc.line(sx + dx, y + 15, sx + dx + 5, y + 10)
-						doc.restoreGraphicsState()
-					}
+					doc.setFillColor(...colors[i]).rect(sx, y + 10, w, 5, 'F')
 					if (i) doc.setDrawColor(...ink).setLineWidth(0.25).line(sx, y + 10, sx, y + 15)
 				}
 			})
@@ -54,10 +47,9 @@ export function charts(l: Layout, accent: Color) {
 			font(8.5, 'regular', muted)
 			doc.text(clean(data.lowLabel), x, y + 20)
 			doc.text(clean(data.highLabel), x + INNER, y + 20, { align: 'right' })
-			for (const { left, row, s, label, color, striped } of legend) {
+			for (const { left, row, s, label, color } of legend) {
 				const top = y + 26 + row * 5
 				doc.setDrawColor(...ink).setLineWidth(0.25).setFillColor(...color).circle(x + left + 1.2, top - 1, 1.15, 'FD')
-				if (striped) doc.line(x + left + 0.4, top - 0.2, x + left + 2, top - 1.8)
 				font(8.5, s.active ? 'semibold' : 'regular', s.active ? ink : muted)
 				doc.text(clean(label), x + left + 3.8, top)
 			}

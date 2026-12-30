@@ -3,6 +3,8 @@
  * Пока прохождений меньше MIN_SAMPLE, отдаём только их число.
  */
 
+import { recordAttempt, type Attempt } from '@/lib/analytics/attempt'
+import { compareScores } from './comparison'
 import { getDb, isDbUnavailableError } from '@/lib/db'
 import { percentileOf, type Metrics } from './engine'
 import type { QuizKind } from './types'
@@ -19,21 +21,29 @@ export async function saveResult(input: {
 	metrics: Metrics
 	code: string
 	durationSec: number | null
+	attempt?: Attempt
+	total: number
 }): Promise<void> {
 	const db = await getDb()
-	await db.query(
-		`INSERT INTO quiz_results (quiz, kind, main, scales, type, answers, duration_sec)
-		 VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-		[
-			input.quiz,
-			input.kind,
-			input.metrics.main,
-			JSON.stringify(input.metrics.scales),
-			input.metrics.type,
-			input.code,
-			input.durationSec
-		]
-	)
+	const client = await db.connect()
+	try {
+		await client.query('BEGIN')
+		const fresh = !input.attempt || await recordAttempt(client, input.quiz, input.total, input.attempt, input)
+		if (fresh) {
+			await client.query(
+				`INSERT INTO quiz_results (quiz, kind, main, scales, type, answers, duration_sec)
+				 VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+				[input.quiz, input.kind, input.metrics.main, JSON.stringify(input.metrics.scales),
+					input.metrics.type, input.code, input.durationSec]
+			)
+		}
+		await client.query('COMMIT')
+	} catch (error) {
+		await client.query('ROLLBACK')
+		throw error
+	} finally {
+		client.release()
+	}
 }
 
 export async function getStats(quiz: string, metrics: Metrics, timedCodeLength?: number): Promise<StatsResponse> {
@@ -44,25 +54,38 @@ export async function getStats(quiz: string, metrics: Metrics, timedCodeLength?:
 		[quiz, timedCodeLength ?? null]
 	)
 	const count = rows.length
+	const total = count === WINDOW
+		? (await db.query<{ n: number }>(
+			'SELECT count(*)::int AS n FROM quiz_results WHERE quiz = $1 AND ($2::int IS NULL OR length(answers) = $2)',
+			[quiz, timedCodeLength ?? null]
+		)).rows[0].n
+		: count
 	const timing = timedCodeLength ? { time: timeStats(rows.map(r => r.duration_sec)) } : {}
-	if (count < MIN_SAMPLE) return { ...timing, count, reliable: false, percentiles: {}, typeShare: null }
+	if (count < MIN_SAMPLE) return { ...timing, count, total, reliable: false, percentiles: {}, typeShare: null }
 
 	const percentiles: Record<string, number> = {}
+	const comparisons: NonNullable<StatsResponse['comparisons']> = {}
+	function compare(key: string, values: number[], value: number) {
+		const result = compareScores(values, value)
+		if (!result) return
+		comparisons[key] = result
+		// Старые открытые страницы запрашивают прежнее поле.
+		percentiles[key] = percentileOf(values, value)
+	}
 	if (metrics.main !== null) {
-		const values = rows.map(r => r.main).filter((v): v is number => v !== null).sort((a, b) => a - b)
-		if (values.length >= MIN_SAMPLE) percentiles.main = percentileOf(values, metrics.main)
+		const values = rows.map(r => r.main).filter((v): v is number => v !== null)
+		compare('main', values, metrics.main)
 	}
 	for (const [key, value] of Object.entries(metrics.scales)) {
 		const values = rows
 			.map(r => r.scales?.[key])
 			.filter((v): v is number => typeof v === 'number')
-			.sort((a, b) => a - b)
-		if (values.length >= MIN_SAMPLE) percentiles[key] = percentileOf(values, value)
+		compare(key, values, value)
 	}
 	const typeShare = metrics.type
 		? Math.round((rows.filter(r => r.type === metrics.type).length / count) * 100)
 		: null
-	return { ...timing, count, reliable: true, percentiles, typeShare }
+	return { ...timing, count, total, reliable: true, percentiles, comparisons, typeShare }
 }
 
 export { isDbUnavailableError }

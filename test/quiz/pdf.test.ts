@@ -18,6 +18,10 @@ describe('PDF результата', () => {
 				quizTitle: quiz.title,
 				url,
 				durationSec: 754,
+				stats: quiz.slug === 'stress-level' ? {
+					count: 100, reliable: true, percentiles: { main: 18 }, typeShare: null,
+					comparisons: { main: { direction: 'lower', value: 82 } }
+				} : null,
 				date: new Date('2026-11-21'),
 				...await pdfAssets(result)
 			})
@@ -29,6 +33,10 @@ describe('PDF результата', () => {
 			const plain = text.replace(/\s/g, '')
 			expect(plain.match(/skillquiz\.ru/g)).toHaveLength(doc.getNumberOfPages())
 			expect(plain).not.toContain('Открытьрезультатнасайте')
+			expect(plain).not.toMatch(/процентил/i)
+			if (quiz.slug === 'stress-level') {
+				expect(plain).toContain('Вашуровеньстрессаниже,чемпримерноу82%участниковтеста')
+			}
 			expect(plain.includes('12:34')).toBe(quiz.slug === 'iq')
 			for (const { type, data } of result.blocks) {
 				if (type === 'gauge' && data.scoreLabel) {

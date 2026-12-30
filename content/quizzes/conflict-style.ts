@@ -239,7 +239,7 @@ export default defineTypologyQuiz({
 	template: {
 		add: [
 			{
-				title: 'Когда этот стиль уместен',
+				title: 'Когда этот стиль уместен?',
 				after: 'strengths',
 				items: {
 					competing: [

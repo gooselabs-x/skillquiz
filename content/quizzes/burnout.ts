@@ -354,7 +354,7 @@ export default defineIndexQuiz({
 	template: {
 		add: [
 			{
-				title: 'Как читать шкалы вместе',
+				title: 'Как читать шкалы вместе?',
 				after: 'scaleDetails',
 				items: {
 					minimal: [
