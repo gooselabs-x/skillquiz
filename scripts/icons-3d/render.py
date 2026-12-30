@@ -424,9 +424,9 @@ def warning():
             inside=inside & ((y-v)*dx>=(x-u)*dy)
         signed=np.where(inside,-1,1)*np.sqrt(dist)
         return np.hypot(signed-8.3,z)-5.25
-    sculpt('Warning rim',white,(1,99,4,94,-10,10),rim,0,.57,.45)
-    line('Mark',white,[(50,38,0,5.15),(50,54,0,4.35)],0,step=.5)
-    oval('Dot',white,(50,68,0),(5.15,5.15,5.15),0)
+    sculpt('Warning rim',white,(1,99,4,94,-10,10),rim,2.1,.57,.45)
+    line('Mark',white,[(50,38,0,5.15),(50,52.5,0,4.35)],1.8,step=.5)
+    oval('Dot',white,(50,68,0),(5.15,5.15,5.15),1.8)
 
 
 MODELS=[('lightning',bolt),('growth',growth),('target',target),('medal',medal),('heart',heart),('brain',brain),('shield',shield),('chat',chat),('idea',bulb),
