@@ -21,6 +21,7 @@ export const PLANNED_SLUGS = [
 	// отношения
 	'attachment-style',
 	'love-language',
+	'love-feelings',
 	'jealousy',
 	'ability-to-love',
 	'communication-style',
