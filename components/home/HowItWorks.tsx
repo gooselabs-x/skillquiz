@@ -1,7 +1,8 @@
 'use client'
 
-import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react'
 import { ArrowLeft, Check, MousePointer2, RotateCcw } from 'lucide-react'
+import { Progress } from '@/components/gooseui/progress'
 import { PdfIcon, TelegramIcon, VkIcon, WhatsappIcon } from '@/components/ui/social-icons'
 import { BRAND_YELLOW, CATEGORY_UI } from '@/lib/quiz/category-ui'
 import { cn } from '@/lib/utils'
@@ -16,44 +17,47 @@ const MINT = CATEGORY_UI.thinking.color
 function QuestionScreen({ active }: { active: boolean }) {
 	const options = ['Спокойно жду', 'Начинаю беспокоиться', 'Занимаюсь своими делами', 'То злюсь, то тревожусь']
 	return (
-		<div className='mx-auto flex h-full w-full max-w-md flex-col rounded-t-3xl border border-b-0 border-neutral-950 bg-white p-5 sm:p-7'>
-			<div className='flex items-center justify-between gap-3 text-xs font-semibold sm:text-sm'>
+		<div className='mx-auto flex h-full w-full max-w-md flex-col rounded-t-2xl border border-b-0 border-neutral-950 bg-white p-3 max-[22rem]:p-2.5 sm:rounded-t-3xl sm:p-7'>
+			<div className={cn('mb-2 flex items-center justify-between gap-3 text-xs font-semibold sm:mb-3 sm:text-sm', styles.exampleNav)}>
 				<span className='text-neutral-600'>Тип привязанности</span>
 				<span className='tabular-nums'>6 из 15</span>
 			</div>
-			<div className='mt-3 h-3.5 overflow-hidden rounded-full border border-neutral-950'>
-				<div className='h-full w-[40%] border-r border-neutral-950' style={{ backgroundColor: PINK }} />
-			</div>
-			<p className='mt-5 font-heading text-lg leading-snug font-bold sm:text-xl'>
+			<Progress
+				value={40}
+				className='h-2.5 border border-neutral-950 bg-white sm:h-3.5'
+				indicatorClassName='rounded-none border-r border-neutral-950 bg-[var(--example-color)]'
+				style={{ '--example-color': PINK } as CSSProperties}
+			/>
+			<p className='mt-2.5 font-heading text-[0.9375rem] leading-snug font-bold sm:mt-5 sm:text-xl'>
 				Близкий человек долго не отвечает на сообщения. Что вы делаете?
 			</p>
-			<div className='mt-5 mb-6 grid gap-2.5'>
+			<div className={cn('mt-3 grid sm:mt-5', styles.options)}>
 				{options.map((option, i) => {
 					const selected = i === (active ? 2 : 1)
 					return (
 						<div
 							key={option}
 							className={cn(
-								'relative flex items-center gap-3 rounded-[var(--radius)] border border-neutral-950 px-4 py-2.5 text-sm sm:text-base',
+								'relative flex items-center gap-2 rounded-[var(--radius)] border border-neutral-950 px-2 py-1.5 text-[0.8125rem] leading-snug sm:gap-3 sm:px-4 sm:py-2.5 sm:text-base',
 								styles.option
 							)}
 							style={{ backgroundColor: selected ? `color-mix(in srgb, ${PINK} 40%, white)` : '#fff' }}
 						>
 							<span
 								className={cn(
-									'grid size-7 shrink-0 place-items-center rounded-full border border-neutral-950 text-xs font-bold *:[grid-area:1/1]',
+									'grid size-5 shrink-0 place-items-center rounded-full border border-neutral-950 text-xs font-bold *:[grid-area:1/1] sm:size-7',
 									styles.option
 								)}
 								style={{ backgroundColor: selected ? PINK : '#fff' }}
 							>
-								<Check className={cn('size-4', styles.mark, !selected && 'scale-50 opacity-0')} />
+								<Check className={cn('size-3 sm:size-4', styles.mark, !selected && 'scale-50 opacity-0')} />
 								<span className={cn(styles.mark, selected && 'scale-50 opacity-0')}>{i + 1}</span>
 							</span>
 							{option}
 							{i === 1 && (
 								<span className={cn('absolute inset-0 z-10', styles.pointer, active && styles.pointerNext)}>
 									<MousePointer2
-										className={cn('absolute right-5 -bottom-4 size-8 fill-white', active && styles.press)}
+										className={cn('absolute right-3 -bottom-3 size-6 fill-white sm:right-5 sm:-bottom-4 sm:size-8', active && styles.press)}
 										strokeWidth={1.75}
 									/>
 								</span>
@@ -62,7 +66,7 @@ function QuestionScreen({ active }: { active: boolean }) {
 					)
 				})}
 			</div>
-			<div className='mt-auto flex justify-between text-sm font-semibold'>
+			<div className={cn('mt-auto flex justify-between pt-3 text-xs font-semibold sm:pt-6 sm:text-sm', styles.exampleNav)}>
 				<span className='flex items-center gap-2'>
 					<ArrowLeft className='size-4' />
 					Назад
@@ -150,7 +154,7 @@ function ResultChart({ active }: { active: boolean }) {
 							x={x}
 							y={i === 0 ? y - 2 : i === 2 || i === 3 ? y + 10 : y + 4}
 							textAnchor={i === 0 ? 'middle' : i < 3 ? 'start' : 'end'}
-							className='fill-neutral-950 text-[12px] font-semibold'
+							className='fill-neutral-950 text-xs font-semibold'
 						>
 							{s.label}
 						</text>
@@ -246,11 +250,11 @@ function Step({ title, text, color, className, children }: {
 				if (e.pointerType === 'touch' && !matchMedia('(prefers-reduced-motion: reduce)').matches) setActive(a => !a)
 			}}
 			style={{ backgroundColor: color }}
-			className={cn('flex flex-col gap-7 overflow-hidden rounded-3xl border border-neutral-950 p-6 text-neutral-950 sm:p-8', className)}
+			className={cn('flex cursor-pointer flex-col gap-3 overflow-hidden rounded-3xl border border-neutral-950 p-4 text-neutral-950 max-[22rem]:px-3 max-[22rem]:pt-3 sm:gap-7 sm:p-8', className)}
 		>
 			<div>
-				<h3 className='text-2xl'>{title}</h3>
-				<p className='mt-2 max-w-md leading-relaxed'>{text}</p>
+				<h3 className='text-lg min-[22rem]:text-xl sm:text-2xl'>{title}</h3>
+				<p className='mt-1 max-w-md text-sm sm:mt-2 sm:text-base sm:leading-relaxed'>{text}</p>
 			</div>
 			{children(active)}
 		</li>
@@ -262,7 +266,7 @@ const SIDE = 'flex w-full shrink-0 justify-center sm:w-72 lg:w-full xl:w-72'
 
 export function HowItWorks() {
 	return (
-		<ol className='grid gap-5 lg:grid-cols-2'>
+		<ol className='grid gap-4 sm:gap-5 lg:grid-cols-2'>
 			<Step
 				title='Ответьте на вопросы'
 				text='На экране один вопрос. Если закроете вкладку, сможете продолжить с того же места без регистрации'

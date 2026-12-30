@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { HighlightText } from '@/components/gooseui/highlight-text'
 import { CompletionCount } from '@/components/quiz/CompletionCount'
 import { ArrowRight, Clock, ListChecks } from 'lucide-react'
 import type { QuizCard as Card } from '@/lib/quiz/catalog'
@@ -12,12 +13,26 @@ import { cn, formatDescription } from '@/lib/utils'
 
 interface Props {
 	quiz: Card
+	query?: string
 	className?: string
 	/** row: строка для вида «списком» */
 	layout?: 'tile' | 'row'
 }
 
-export function QuizCard({ quiz, className, layout = 'tile' }: Props) {
+const normalize = (text: string) => text.toLowerCase().replace(/ё/g, 'е')
+
+export function catalogTextMatches(text: string, query: string) {
+	return normalize(text).includes(normalize(query))
+}
+
+export function QuizCard({ quiz, className, layout = 'tile', query = '' }: Props) {
+	const highlight = (text: string) => query ? (
+		<HighlightText text={text} query={query} ignoreDiacritics markClassName='bg-primary text-primary-foreground' />
+	) : text
+	const summaryMatches = query && catalogTextMatches(quiz.summary, query)
+	const extraMatch = query && !summaryMatches && !catalogTextMatches(quiz.title, query)
+		? [quiz.question, quiz.categoryTitle].find(text => catalogTextMatches(text, query))
+		: undefined
 	const ui = CATEGORY_UI[quiz.category]
 	const row = layout === 'row'
 	return (
@@ -35,16 +50,18 @@ export function QuizCard({ quiz, className, layout = 'tile' }: Props) {
 
 			<span className='relative flex flex-1 flex-col'>
 				<span className='block pr-14 font-heading text-lg leading-snug font-bold tracking-tight text-balance text-foreground'>
-					{quiz.title}
+					{highlight(quiz.title)}
 				</span>
 				<span
 					className={cn(
 						'mt-2 text-sm leading-relaxed text-muted-foreground',
-						row ? 'line-clamp-2 sm:pr-14' : 'line-clamp-3'
+						row && 'sm:pr-14',
+						!summaryMatches && (row ? 'line-clamp-2' : 'line-clamp-3')
 					)}
 				>
-					{formatDescription(quiz.summary)}
+					{highlight(summaryMatches ? quiz.summary : formatDescription(quiz.summary))}
 				</span>
+				{extraMatch && <span className='mt-2 text-sm'>{highlight(extraMatch)}</span>}
 				<span className='mt-auto flex flex-wrap items-center gap-x-3 gap-y-1 pt-3 text-xs text-muted-foreground'>
 					<span className='inline-flex items-center gap-1'>
 						<Clock className='h-3.5 w-3.5' aria-hidden='true' />

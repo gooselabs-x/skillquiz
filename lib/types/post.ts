@@ -12,7 +12,7 @@ export type Post = {
 	/** Дата обновления, если статью правили */
 	updated?: string
 	author: { name: string; picture: string; url?: string; type?: 'Person' | 'Organization' }
-	/** Слаги тестов, которые упоминаются в статье: показываются после неё */
+	/** Тесты для карточек в статье и боковой колонки. Основной тест идёт первым. */
 	tests: string[]
 	/** Тексты в markdown */
 	content: string

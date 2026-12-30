@@ -7,7 +7,7 @@ import { MobileMenu } from './MobileMenu'
 import { getCategoriesWithCounts } from '@/lib/quiz/catalog'
 
 export default function Header() {
-	const categories = getCategoriesWithCounts().map(c => ({ id: c.id, title: c.title, emoji: c.emoji }))
+	const categories = getCategoriesWithCounts().map(({ id, title }) => ({ id, title }))
 	return (
 		<header
 			data-site-header

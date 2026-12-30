@@ -1,7 +1,8 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { ArrowLeft, ArrowDown, RotateCcw } from 'lucide-react'
+import { ArrowLeft, RotateCcw } from 'lucide-react'
+import { TocScrollspy } from '@/components/gooseui/toc-scrollspy'
 import { SavedNote } from '@/components/account/SavedNote'
 import { Breadcrumbs } from '@/components/seo/Breadcrumbs'
 import { QuizCard } from '@/components/quiz/QuizCard'
@@ -107,7 +108,7 @@ export default async function ResultPage({ params }: Props) {
 							slug={quiz.slug}
 							afterHero={
 								<div className='border-t p-4 sm:px-8 sm:py-5' data-no-print>
-									<div className='flex flex-wrap items-center justify-between gap-x-6 gap-y-2'>
+									<div className='space-y-4'>
 										<ResultActions
 											quiz={slug}
 											code={code}
@@ -115,21 +116,14 @@ export default async function ResultPage({ params }: Props) {
 											url={url}
 											shareText={`Мой результат в тесте «${quiz.title}» · ${headlineText(h)}`}
 										/>
-										<nav
-											aria-label='Перейти к разделу результата'
-											className='flex flex-wrap gap-x-4'
-										>
-											{sections.map(({ href, label }) => (
-												<a
-													key={href}
-													href={href}
-													className='inline-flex min-h-10 cursor-pointer items-center gap-1 text-sm font-semibold text-ink hover:underline'
-												>
-													{label}
-													<ArrowDown aria-hidden='true' className='size-3.5' />
-												</a>
-											))}
-										</nav>
+										<TocScrollspy
+											items={sections.map(({ href, label }) => ({ id: href.slice(1), title: label }))}
+											labels={{ nav: 'Оглавление результата', title: 'Оглавление' }}
+											offset={88}
+											sticky={false}
+											className='border-t pt-4 [&>p]:font-heading [&>p]:text-lg [&>p]:font-bold'
+											listClassName='[&>ul]:space-y-0 [&_a]:py-2 [&_a]:text-sm [&_a[aria-current]]:underline [&_a[aria-current]]:decoration-primary [&_a[aria-current]]:decoration-2 [&_a[aria-current]]:underline-offset-4'
+										/>
 									</div>
 									<SavedNote quiz={quiz.slug} code={code} />
 								</div>

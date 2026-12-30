@@ -1,13 +1,45 @@
 import { test, expect } from '@playwright/test'
 import { expectNoHorizontalScroll, prepare, press, SITE_URL } from './helpers'
+import sins from '../content/quizzes/seven-deadly-sins'
 import jealousy from '../content/quizzes/jealousy'
 import personality from '../content/quizzes/personality-type'
 import iq from '../content/quizzes/iq'
 import { exampleAnswers } from '../lib/quiz/example'
 import { encodeAnswers } from '../lib/quiz/codec'
 
-const resultPath = (quiz: typeof jealousy | typeof iq | typeof personality) =>
+const resultPath = (quiz: typeof jealousy | typeof iq | typeof personality | typeof sins) =>
 	`/tests/${quiz.slug}/result/${encodeAnswers(exampleAnswers(quiz))}`
+
+test('диаграмма и семь шкал помещаются под шапкой над кнопкой «Наверх»', async ({ page }) => {
+	const errors = await prepare(page)
+	await page.emulateMedia({ reducedMotion: 'reduce' })
+	await page.goto(resultPath(sins))
+	const toc = page.getByRole('navigation', { name: 'Оглавление результата' })
+	await expect(toc.getByRole('link', { name: 'Кратко' })).toHaveAttribute('href', '#result-hero-0')
+	await toc.getByRole('link', { name: 'Составляющие' }).click()
+	const chart = page.locator('[data-block=scaleChart]')
+	await expect(chart.locator('h2')).toBeInViewport()
+	await expect(chart.getByRole('img', { name: 'Диаграмма шкал' })).toBeVisible()
+	await expect(chart.getByRole('listitem')).toHaveCount(7)
+	await page.evaluate(() => document.fonts.ready)
+	for (const viewport of [{ width: 393, height: 695 }, { width: 375, height: 548 }, { width: 320, height: 568 }]) {
+		await page.setViewportSize(viewport)
+		await chart.evaluate(el => el.scrollIntoView({ block: 'start', behavior: 'instant' }))
+		await expect(page.locator('[data-scroll-top]')).toHaveCSS('opacity', '1')
+		const box = (await chart.boundingBox())!
+		const header = (await page.locator('[data-site-header]').boundingBox())!
+		const up = (await page.locator('[data-scroll-top]').boundingBox())!
+		expect(box.y).toBeGreaterThanOrEqual(header.y + header.height)
+		expect(box.y + box.height).toBeLessThan(up.y)
+		if (viewport.height < 600) {
+			const row = chart.getByRole('listitem').first()
+			const bar = row.locator(':scope > div').last()
+			expect((await bar.boundingBox())!.width).toBeGreaterThan((await row.boundingBox())!.width / 2)
+		}
+		await expectNoHorizontalScroll(page)
+	}
+	expect(errors).toEqual([])
+})
 
 test('быстрые переходы и отправка результата IQ', async ({ page }, info) => {
 	const errors = await prepare(page)

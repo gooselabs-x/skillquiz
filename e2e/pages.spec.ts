@@ -1,6 +1,8 @@
 import { test, expect } from '@playwright/test'
 import { readdirSync } from 'fs'
+import { getPostBySlug } from '../lib/api'
 import { CATEGORY_IDS } from '../lib/quiz/categories'
+import { CATEGORY_UI } from '../lib/quiz/category-ui'
 import { expectNoBadText, expectNoHorizontalScroll, prepare, press, shot, SITE_URL } from './helpers'
 
 const posts = readdirSync('_posts').filter(f => f.endsWith('.md')).map(f => f.replace(/\.md$/, ''))
@@ -35,7 +37,18 @@ for (const [name, path] of PAGES) {
 		if (path.startsWith('/blog/')) {
 			const article = page.getByRole('article')
 			await article.locator('img').first().evaluate((img: HTMLImageElement) => img.decode())
-			await expect(article.getByRole('link', { name: 'Пройти тест' }).first()).toBeVisible()
+			const links = article.getByRole('link', { name: 'Пройти тест' })
+			await expect(links.first()).toBeVisible()
+			const carousel = article.locator('[data-slot="carousel"]:visible')
+			if (info.project.name === 'desktop') {
+				await expect(carousel).toHaveCount(0)
+			} else {
+				const tests = getPostBySlug(path.slice('/blog/'.length))!.tests
+				await expect(carousel).toHaveCount(tests.length > 1 ? 1 : 0)
+				const targets = await page.getByRole('link', { name: 'Пройти тест' })
+					.evaluateAll(els => els.map(el => el.getAttribute('href')))
+				expect(targets).toEqual(tests.map(slug => `/tests/${slug}`))
+			}
 		}
 		const title = await page.title()
 		expect(title.length).toBeGreaterThan(10)
@@ -48,6 +61,27 @@ for (const [name, path] of PAGES) {
 		expect(errors, errors.join('\n')).toEqual([])
 	})
 }
+
+test('карусель в статье переключает тесты и открывает выбранный', async ({ page }, info) => {
+	test.skip(info.project.name === 'desktop', 'На компьютере тесты перечислены в боковой колонке')
+	await prepare(page)
+	await page.goto('/blog/kak-vybrat-iz-dvuh-variantov')
+	const carousel = page.getByRole('region', { name: 'Тесты из статьи' })
+	const prev = carousel.getByRole('button', { name: 'Предыдущий тест' })
+	const next = carousel.getByRole('button', { name: 'Следующий тест' })
+	await expect(prev).toBeDisabled()
+	await press(info, next)
+	await expect(next).toBeDisabled()
+	await expect(carousel.locator('[data-carousel-current]')).toHaveText('2')
+	await press(info, prev)
+	await expect(prev).toBeDisabled()
+	await press(info, next)
+	await expect(next).toBeDisabled()
+	const link = carousel.getByRole('link', { name: 'Пройти тест' }).nth(1)
+	await expect(link).toBeInViewport({ ratio: 1 })
+	await press(info, link)
+	await expect(page).toHaveURL(/\/tests\/cognitive-biases$/)
+})
 
 test('сайдбары: разделы у теста, тесты у статьи', async ({ page }, info) => {
 	await prepare(page)
@@ -113,6 +147,28 @@ test('404 для несуществующей страницы', async ({ page }
 	expect(errors.filter(e => !e.includes('404'))).toEqual([])
 })
 
+test('поиск выделяет совпадения в плитке и в списке', async ({ page }, info) => {
+	await prepare(page)
+	await page.goto('/tests')
+	const search = page.getByLabel('Поиск по тестам')
+	const card = page.locator('main a[href="/tests/personality-type"]')
+	await search.fill('  большая ')
+	await expect(card.locator('mark')).toHaveText('Большая')
+	await press(info, page.locator('label').filter({ has: page.getByLabel('Списком') }))
+	await search.fill('ПЯТЕРКА')
+	await expect(card.locator('mark')).toHaveText('пятёрка')
+	await search.fill('открытость опыту')
+	await expect(card.locator('mark')).toHaveText(['открытость', 'опыту'])
+	await search.fill('складывается')
+	await expect(card.locator('mark')).toHaveText('складывается')
+	await search.fill('[.*')
+	await expect(page.getByText('Ничего не нашлось.', { exact: false })).toBeVisible()
+	await press(info, page.getByLabel('Очистить поиск'))
+	await expect(card).toBeVisible()
+	await expect(card.locator('mark')).toHaveCount(0)
+	await expectNoHorizontalScroll(page)
+})
+
 test('меню и поиск по каталогу', async ({ page }, info) => {
 	await prepare(page)
 	await page.goto('/tests')
@@ -120,11 +176,56 @@ test('меню и поиск по каталогу', async ({ page }, info) => {
 	await expect(page.locator('a[href="/tests/stress-level"]').first()).toBeVisible()
 	if (info.project.use.isMobile) {
 		await press(info, page.getByLabel('Открыть меню'))
-		await expect(page.getByRole('navigation', { name: 'Мобильная навигация' })).toBeVisible()
+		const menu = page.getByRole('navigation', { name: 'Мобильная навигация' })
+		await expect(menu).toBeVisible()
+		await expect(menu.locator('[aria-current="page"]')).toHaveText('Все тесты')
+		const rows = await menu.getByRole('link').evaluateAll(links => links.map(link => link.getBoundingClientRect().top))
+		expect(rows[0]).toBe(rows[1])
+		expect(rows.at(-1)).toBeGreaterThan(rows[0])
 		await page.screenshot({ path: shot(info, 'menu') })
-		await press(info, page.getByRole('link', { name: 'Блог' }).last())
+		await press(info, menu.getByRole('link', { name: 'Блог' }))
 		await expect(page).toHaveURL(/\/blog$/)
+		await expect(menu).toBeHidden()
 	}
+})
+
+test('мобильное меню: категории, закрытие, возврат фокуса и смена ширины', async ({ page }, info) => {
+	const errors = await prepare(page)
+	await page.goto('/tests')
+	const trigger = page.getByRole('button', { name: 'Открыть меню' })
+	const dialog = page.getByRole('dialog', { name: 'Меню' })
+	if (!info.project.use.isMobile) {
+		await expect(trigger).toBeHidden()
+		await expect(page.getByRole('navigation', { name: 'Основная навигация' })).toBeVisible()
+		return
+	}
+	await page.emulateMedia({ reducedMotion: 'reduce' })
+	await trigger.focus()
+	await page.keyboard.press('Enter')
+	await expect(dialog).toBeVisible()
+	await page.keyboard.press('Escape')
+	await expect(trigger).toBeFocused()
+	await press(info, trigger)
+	await press(info, dialog.getByRole('button', { name: 'Закрыть меню' }))
+	await expect(dialog).toBeHidden()
+	await press(info, trigger)
+	const categories = dialog.getByRole('navigation', { name: 'Категории' })
+	await expect(categories.getByRole('link')).toHaveCount(CATEGORY_IDS.length)
+	for (const id of CATEGORY_IDS) {
+		const figure = categories.locator(`a[href="/tests/category/${id}"] img`)
+		await expect(figure).toHaveAttribute('src', `/images/figures/${CATEGORY_UI[id].figure}-still.webp`)
+		await figure.evaluate((image: HTMLImageElement) => image.decode())
+	}
+	await expect(categories).not.toContainText(/\p{Extended_Pictographic}/u)
+	await press(info, categories.getByRole('link', { name: 'Деньги и финансы' }))
+	await expect(page).toHaveURL(/\/tests\/category\/finance$/)
+	await expect(dialog).toBeHidden()
+	await press(info, trigger)
+	await expect(categories.locator('[aria-current="page"]')).toContainText('Деньги и финансы')
+	await page.setViewportSize({ width: 852, height: 393 })
+	await expect(dialog).toBeHidden()
+	await expect(page.locator('body')).not.toHaveCSS('overflow', 'hidden')
+	expect(errors).toEqual([])
 })
 
 test('карта сайта в подвале содержит все страницы из XML', async ({ page, request }) => {
@@ -297,6 +398,24 @@ test('переход между страницами: шапка на месте
 	await expect(page.locator('[data-site-header]')).toBeInViewport()
 	await page.goBack()
 	await expect(page.locator('h1')).toHaveText('Блог')
+	expect(errors).toEqual([])
+})
+
+test('главная: каждая карточка «Как устроены тесты» помещается под шапкой телефона', async ({ page }, info) => {
+	test.skip(info.project.name === 'desktop', 'Проверяем мобильную раскладку')
+	const errors = await prepare(page)
+	await page.goto('/')
+	await page.evaluate(() => document.fonts.ready)
+	const cards = page.getByRole('region', { name: 'Как устроены тесты' }).getByRole('listitem')
+	await expect(cards).toHaveCount(3)
+	// Высота видимой части страницы с открытыми панелями мобильного браузера.
+	for (const viewport of [{ width: 393, height: 666 }, { width: 375, height: 552 }, { width: 320, height: 480 }]) {
+		await page.setViewportSize(viewport)
+		const header = await page.locator('[data-site-header]').evaluate(el => el.getBoundingClientRect().height)
+		const heights = await cards.evaluateAll(els => els.map(el => el.getBoundingClientRect().height))
+		expect(Math.max(...heights) + header).toBeLessThanOrEqual(viewport.height)
+		await expectNoHorizontalScroll(page)
+	}
 	expect(errors).toEqual([])
 })
 

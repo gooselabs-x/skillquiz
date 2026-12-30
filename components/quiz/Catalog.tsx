@@ -9,7 +9,7 @@ import { ToggleGroup, ToggleGroupItem } from '@/components/gooseui/toggle-group'
 import { testsLabel } from '@/lib/utils/pluralize'
 import styles from './Catalog.module.css'
 import type { QuizCard as Card } from '@/lib/quiz/catalog'
-import { QuizCard } from './QuizCard'
+import { QuizCard, catalogTextMatches } from './QuizCard'
 import { cn } from '@/lib/utils'
 
 export const SORTS = {
@@ -19,21 +19,15 @@ export const SORTS = {
 } as const
 type Sort = keyof typeof SORTS
 
-const norm = (s: string) => s.toLowerCase().replace(/ё/g, 'е')
-
 export function useCatalog(cards: Card[]) {
 	const [query, setQuery] = useState('')
 	const [view, setView] = useState<'tile' | 'row'>('tile')
 	const [sort, setSort] = useState<Sort>('default')
 
 	const found = useMemo(() => {
-		const q = norm(query.trim())
-		const list = cards.filter(
-			c =>
-				!q ||
-				norm(
-					`${c.title} ${c.summary} ${c.question} ${c.categoryTitle}`
-				).includes(q)
+		const q = query.trim()
+		const list = cards.filter(c =>
+			!q || [c.title, c.summary, c.question, c.categoryTitle].some(text => catalogTextMatches(text, q))
 		)
 		if (sort === 'alpha')
 			list.sort((a, b) => a.title.localeCompare(b.title, 'ru'))
@@ -144,15 +138,16 @@ export function Catalog({ cards }: { cards: Card[] }) {
 			<div className='z-30 bg-background/95 backdrop-blur-xl sm:sticky sm:top-[var(--chrome-h,4rem)] sm:py-2'>
 				<CatalogToolbar controls={controls} className={styles.catalogToolbar} />
 			</div>
-			<CatalogResults found={controls.found} view={controls.view} />
+			<CatalogResults found={controls.found} view={controls.view} query={controls.query.trim()} />
 		</div>
 	)
 }
 
 export function CatalogResults({
 	found,
-	view
-}: Pick<ReturnType<typeof useCatalog>, 'found' | 'view'>) {
+	view,
+	query
+}: Pick<Controls, 'found' | 'view' | 'query'>) {
 	if (!found.length) {
 		return (
 			<p role='status' className='mt-10 text-center text-muted-foreground'>
@@ -172,7 +167,7 @@ export function CatalogResults({
 				)}
 			>
 				{found.map(c => (
-					<QuizCard key={c.slug} quiz={c} layout={view} />
+					<QuizCard key={c.slug} quiz={c} layout={view} query={query} />
 				))}
 			</div>
 		</>
