@@ -123,6 +123,7 @@ export const CATEGORY_TEXTS: Record<CategoryId, CategoryText> = {
 				{ when: 'То боюсь, что бросят, то сам отдаляюсь', slug: 'attachment-style' },
 				{ when: 'Ревную и не знаю, много это или мало', slug: 'jealousy' },
 				{ when: 'Мне трудно подпускать людей близко', slug: 'ability-to-love' },
+				{ when: 'Хочу понять свои чувства к конкретному человеку', slug: 'love-feelings' },
 				{ when: 'Стараюсь для партнёра, а он не замечает', slug: 'love-language' },
 				{ when: 'Ссоримся по кругу и ни до чего не договариваемся', slug: 'conflict-style' },
 				{ when: 'Не умею отказывать или говорю резче, чем хотел', slug: 'communication-style' },

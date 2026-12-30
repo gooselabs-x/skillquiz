@@ -73,6 +73,7 @@ export const QUIZ_ICONS: Record<string, LucideIcon | undefined> = {
 	jealousy: HeartCrack,
 	'learning-style': GraduationCap,
 	'love-language': Heart,
+	'love-feelings': Heart,
 	'management-style': Crown,
 	'memory-type': Brain,
 	'mental-resilience': Mountain,
