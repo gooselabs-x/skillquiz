@@ -1,4 +1,5 @@
 /** Раскладка PDF в миллиметрах, кегли в пунктах. Текст и диаграммы остаются векторными. */
+import { CARD_TITLES } from './result-art'
 import { studies, studyNote, timerNote, timingSummary } from './timing'
 import { comparisonSummary } from './comparison'
 import type { jsPDF } from 'jspdf'
@@ -6,6 +7,7 @@ import type { AnswerReviewData, QuizResult, ResultBlock } from './blocks'
 import type { StatsResponse } from './stats-types'
 import type { PdfArtwork } from './pdf-art'
 import { CATEGORY_UI } from './category-ui'
+import { highlightParts } from './highlights'
 import { charts } from './pdf-charts'
 import {
 	clean, green, ink, INNER, layout, muted, orange, PAD, red, stack, tint, white,
@@ -45,16 +47,15 @@ export function buildResultPdf(result: QuizResult, opts: PdfOptions): jsPDF {
 		} }
 	}
 
-	function bullet(label: string, mark: number | 'plus' | 'target' | 'dot', w = INNER): Piece {
+	function bullet(label: string, mark: number | 'dot'): Piece {
 		const pad = mark === 'dot' ? 5 : 8
-		const body = text(label, w - pad, w < INNER ? 9.5 : 10.5)
+		const body = text(label, INNER - pad)
 		return { h: Math.max(6, body.h), draw(x, y) {
 			if (typeof mark === 'number') {
 				box(x, y, 5.7, 5.7, accent, 2.85, 0.35)
 				font(8, 'semibold')
 				doc.text(String(mark), x + 2.85, y + 3.8, { align: 'center' })
-			} else if (mark === 'dot') doc.setFillColor(...ink).circle(x + 1.3, y + 2.5, 0.78, 'F')
-			else image(mark, x, y, 4.7)
+			} else doc.setFillColor(...ink).circle(x + 1.3, y + 2.5, 0.78, 'F')
 			body.draw(x + pad, y)
 		} }
 	}
@@ -112,7 +113,8 @@ export function buildResultPdf(result: QuizResult, opts: PdfOptions): jsPDF {
 					image('hero', x + 1.6, y + 1.6, 5.8)
 					eyebrow.draw(x + 12, y + Math.max(0, (9 - eyebrow.h) / 2))
 				} }
-				const title = d.value ? row(d.title, d.value, 22, 'heading') : text(d.title, INNER, 22, 'heading')
+				const heading = d.value ? row(d.title, d.value, 22, 'heading') : text(d.title, INNER, 22, 'heading')
+				const title = d.valueCaption ? stack([heading, row('', d.valueCaption, 9)], 0.6) : heading
 				return { fill: accent, items: [stack([badge, title, text(d.summary, INNER, 11.5)], 3)] }
 			}
 			case 'timing': {
@@ -126,7 +128,9 @@ export function buildResultPdf(result: QuizResult, opts: PdfOptions): jsPDF {
 				return { title: block.data.title, icon: 'timer', items: [stack(items, 1.6)] }
 			}
 			case 'gauge':
-				return { title: block.data.label, items: [gauge(block.data)] }
+				return { title: block.data.label, items: [block.data.scoreLabel
+					? stack([gauge(block.data), text(block.data.scoreLabel, INNER, 9, 'regular', muted)])
+					: gauge(block.data)] }
 			case 'scaleChart': {
 				const d = block.data
 				const items = d.chart === 'bars' ? d.items.map(s =>
@@ -146,19 +150,42 @@ export function buildResultPdf(result: QuizResult, opts: PdfOptions): jsPDF {
 					stack([row(s.label, `${s.level} · ${s.percent}%`), text(s.text, INNER, 10, 'regular', muted)])
 				) }
 			case 'text':
-				return { title: block.data.title, items: block.data.paragraphs.map(p => text(p)) }
+				return { title: block.data.title, items: block.data.paragraphs.map(p =>
+					text(p, INNER, 10.5, 'regular', ink, {
+						fill: accent, marks: highlightParts(result.quiz, clean(p)).filter(part => part.marked)
+					})
+				) }
 			case 'list':
 			case 'recommendations':
-				return { title: block.data.title, items: block.data.items.map((s, i) =>
-					bullet(s, block.type === 'list' ? 'dot' : i + 1)
-				) }
+				return {
+					title: block.data.title,
+					icon: block.type === 'recommendations' && opts.art.recommendations ? 'recommendations' : undefined,
+					items: block.data.items.map((s, i) => bullet(s, block.type === 'list' ? 'dot' : i + 1))
+				}
 			case 'strengths': {
 				const w = 90
-				const a = stack(block.data.strengths.map(s => bullet(s, 'plus', w - 2 * PAD)))
-				const b = stack(block.data.growth.map(s => bullet(s, 'target', w - 2 * PAD)))
+				const inner = w - 2 * PAD
+				const side = (id: keyof typeof CARD_TITLES, rows: string[]) => {
+					const size = 18
+					const title = text(CARD_TITLES[id], inner - size - 4, 18, 'heading')
+					const h = Math.max(size, title.h)
+					const pieces: Piece[] = [{ h, draw(x, y) {
+						title.draw(x, y + (h - title.h) / 2)
+						image(id, x + inner - size, y + (h - size) / 2, size)
+					} }]
+					rows.forEach((label, i) => {
+						if (i) pieces.push({ h: 0, draw(x, y) {
+							doc.setDrawColor(...tint(ink, 0.3)).setLineWidth(0.2).line(x, y, x + inner, y)
+						} })
+						pieces.push(text(label, inner, 9.5))
+					})
+					return stack(pieces, 2.5)
+				}
+				const a = side('strengths', block.data.strengths)
+				const b = side('growth', block.data.growth)
 				const h = Math.max(a.h, b.h)
-				const first = card({ title: 'Сильные стороны', icon: 'strengths', items: [] }, { ...a, h }, w)
-				const second = card({ title: 'Зоны роста', icon: 'growth', items: [] }, { ...b, h }, w)
+				const first = card({ fill: [221, 248, 237], items: [] }, { ...a, h }, w)
+				const second = card({ fill: [255, 245, 211], items: [] }, { ...b, h }, w)
 				return { bare: true, items: [{ h: first.h, draw(x, y) {
 					first.draw(x, y)
 					second.draw(x + w + 4, y)
@@ -196,11 +223,13 @@ export function buildResultPdf(result: QuizResult, opts: PdfOptions): jsPDF {
 				const note = block.data.kind === 'psychology'
 					? 'Это не диагноз и не замена консультации специалиста. Тест помогает посмотреть на себя со стороны, но учитывает только ваши ответы на вопросы, а не всю жизненную ситуацию.'
 					: 'Это не индивидуальная инвестиционная или финансовая рекомендация. Расчёт ориентировочный и строится только на ваших ответах.'
-				const lines = [text(note, INNER - 8, 9.5, 'regular', muted)]
-				if (block.data.seekHelp) lines.push(text('Ваш результат говорит о том, что стоит поговорить с психологом или врачом. Если вам сейчас очень плохо или появились мысли о самоповреждении, звоните 112.', INNER - 8, 9.5, 'semibold'))
+				const size = block.data.seekHelp ? 10 : 5
+				const inset = size + 3
+				const lines = [text(note, INNER - inset, 9.5, 'regular', muted)]
+				if (block.data.seekHelp) lines.push(text('Ваш результат говорит о том, что стоит поговорить с психологом или врачом. Если вам сейчас очень плохо или появились мысли о самоповреждении, звоните 112.', INNER - inset, 9.5, 'semibold'))
 				const body = stack(lines)
 				return { fill: block.data.seekHelp ? tint(orange, 0.1) : [248, 247, 245], items: [{
-					h: body.h, draw(x, y) { image('notice', x, y, 5); body.draw(x + 8, y) }
+					h: body.h, draw(x, y) { image('notice', x, y, size); body.draw(x + inset, y) }
 				}] }
 			}
 			default: {

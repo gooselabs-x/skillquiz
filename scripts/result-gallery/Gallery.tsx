@@ -16,10 +16,18 @@ import './gallery.css'
 
 declare global {
 	interface Window {
-		gallery: { samples: Sample[]; embed: boolean; logo: string; css: string; pdfs: Record<string, string> }
+		gallery: { samples: Sample[]; images: Record<string, string>; embed: boolean; logo: string; css: string; pdfs: Record<string, string> }
 	}
 }
 const { samples, embed, logo, css } = window.gallery
+for (const { art } of samples) {
+	for (const files of [art.strengths, art.growth, art.recommendations, art.notice]) {
+		if (!files) continue
+		for (const key of ['still', 'webp', 'avif'] as const) {
+			files[key] = window.gallery.images[files[key]]
+		}
+	}
+}
 const storageKey = 'skillquiz.gallery.v1'
 type Review = { decision?: 'ok' | 'revise'; note?: string }
 type Reviews = Record<string, Review>
@@ -122,7 +130,10 @@ function Gallery() {
 						event.preventDefault()
 						const el = viewport.current.querySelector(link.getAttribute('href')!)
 						if (!el) return
-						viewport.current.scrollTop += el.getBoundingClientRect().top - viewport.current.getBoundingClientRect().top - 12
+						viewport.current.scrollTo({
+							top: viewport.current.scrollTop + el.getBoundingClientRect().top - viewport.current.getBoundingClientRect().top - 12,
+							behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'
+						})
 					}}>
 					{summary ? (
 						<div className='summary'>
@@ -136,13 +147,13 @@ function Gallery() {
 					) : (
 						<div className={'sheet ' + width} style={{ '--color-primary':color } as CSSProperties}>
 							<ResultStats key={slug} enabled quiz={slug} code='demo' exampleDurationSec={sample.durationSec}>
-								<ResultBlocks slug={slug} category={category} blocks={result.blocks} afterHero={
+								<ResultBlocks art={sample.art} slug={slug} category={category} blocks={result.blocks} afterHero={
 									<div className='border-t p-4 sm:px-8 sm:py-5'>
 										<div className='flex flex-wrap items-center justify-between gap-x-6 gap-y-2'>
 											{!embed && <ResultActions result={result} quizTitle={result.title} url={sample.url} shareText={result.title} />}
 											<nav className='flex flex-wrap gap-x-4' aria-label='Разделы результата'>
 												{navigation.map(item => (
-													<a key={item.href} href={item.href} className='inline-flex min-h-10 items-center gap-1 text-sm font-semibold text-ink hover:underline'>
+													<a key={item.href} href={item.href} className='inline-flex min-h-10 cursor-pointer items-center gap-1 text-sm font-semibold text-ink hover:underline'>
 														{item.label}<ArrowDown className='size-3.5' />
 													</a>
 												))}

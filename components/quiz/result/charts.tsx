@@ -1,53 +1,40 @@
 import type { GaugeData, ScaleChartData } from '@/lib/quiz/blocks'
-import type { Tone } from '@/lib/quiz/types'
+import { gaugeColors } from '@/lib/quiz/gauge'
 import { reviewAnchor } from '@/lib/quiz/result-navigation'
 import { cn } from '@/lib/utils'
 
-export const TONE_BG: Record<Tone, string> = {
-	good: 'bg-success',
-	neutral: 'bg-primary',
-	warn: 'bg-warning',
-	alert: 'bg-destructive'
-}
-
-/** Шкала из отрезков-уровней с маркером результата */
 export function Gauge({ data }: { data: GaugeData }) {
+	const colors = gaugeColors(data.segments).map(rgb => `rgb(${rgb.join(' ')})`)
 	return (
 		<div>
 			<div className='relative pt-9'>
-				<div
-					className='absolute top-0 -translate-x-1/2 rounded-lg bg-foreground px-2 py-1 text-xs font-bold whitespace-nowrap text-background'
-					style={{ left: `clamp(2.5rem, ${data.percent}%, calc(100% - 2.5rem))` }}
-				>
+				<div className='absolute top-0 -translate-x-1/2 rounded-lg bg-foreground px-2 py-1 text-xs font-bold whitespace-nowrap text-background'
+					style={{ left: `clamp(2.5rem, ${data.percent}%, calc(100% - 2.5rem))` }}>
 					{data.valueLabel}
 				</div>
-				<div className='flex h-5 gap-0.5 overflow-hidden rounded-full border bg-card'>
-					{data.segments.map(s => (
-						<div
-							key={s.label}
-							className={cn('h-full', TONE_BG[s.tone], s.active ? 'opacity-100' : 'opacity-25')}
-							style={{ width: `${Math.max(1, s.to - s.from)}%` }}
-						/>
+				<div className='flex h-5 overflow-hidden rounded-full border bg-card' aria-hidden='true'>
+					{data.segments.map((s, i) => (
+						<div key={s.label} className='h-full border-r-card last:border-0 not-last:border-r-2'
+							style={{ width: `${s.to - s.from}%`, backgroundColor: colors[i] }} />
 					))}
 				</div>
-				<div
-					className='absolute top-[1.85rem] h-7 w-1.5 -translate-x-1/2 rounded-full bg-foreground ring-2 ring-card'
-					style={{ left: `${data.percent}%` }}
-					aria-hidden='true'
-				/>
+				<div className='absolute top-[1.85rem] h-7 w-1.5 -translate-x-1/2 rounded-full bg-foreground ring-2 ring-card'
+					style={{ left: `${data.percent}%` }} aria-hidden='true' />
 			</div>
-			<div className='mt-2 flex justify-between text-xs text-muted-foreground'>
-				<span>{data.lowLabel}</span>
-				<span>{data.highLabel}</span>
+			<div className='mt-2 flex justify-between gap-2 text-xs text-muted-foreground'>
+				<span>{data.lowLabel}</span><span className='text-right'>{data.highLabel}</span>
 			</div>
-			<ul className='mt-4 flex flex-wrap gap-x-4 gap-y-2 text-xs'>
-				{data.segments.map(s => (
-					<li key={s.label} className={cn('flex items-center gap-1.5', s.active ? 'font-semibold' : 'text-muted-foreground')}>
-						<span className={cn('h-2.5 w-2.5 rounded-full', TONE_BG[s.tone], !s.active && 'opacity-40')} aria-hidden='true' />
-						{s.label}
+			<ul className='mt-4 space-y-1.5 text-sm'>
+				{data.segments.map((s, i) => (
+					<li key={s.label} aria-current={s.active || undefined}
+						className={cn('flex items-center gap-2', s.active ? 'font-bold' : 'text-muted-foreground')}>
+						<span className='size-3 shrink-0 rounded-full' style={{ backgroundColor: colors[i] }} aria-hidden='true' />
+						<span>{s.label}</span>
+						{data.scoreLabel && <span className='ml-auto shrink-0 text-xs tabular-nums'>от {s.from}%</span>}
 					</li>
 				))}
 			</ul>
+			{data.scoreLabel && <p className='mt-3 text-sm text-muted-foreground'>Ваш результат — {data.scoreLabel}</p>}
 		</div>
 	)
 }

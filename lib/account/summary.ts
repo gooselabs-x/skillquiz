@@ -3,6 +3,7 @@ import { getQuiz } from '@/lib/quiz/catalog'
 import { decodeAnswers } from '@/lib/quiz/codec'
 import {
 	formatNumber,
+	levelPercent,
 	scoreCalculator,
 	scoreIndex,
 	scoreKnowledge,
@@ -46,7 +47,8 @@ function summarize(quiz: AnyQuiz, answers: Answers): ResultSummary {
 	switch (quiz.kind) {
 		case 'level': {
 			const s = scoreLevel(quiz, answers)
-			return { title: s.band.title, value: `${s.score} из ${s.max}`, percent: Math.round(s.percent) }
+			const percent = levelPercent(s)
+			return { title: s.band.title, value: `${formatNumber(percent, 1)}%`, percent }
 		}
 		case 'index': {
 			const s = scoreIndex(quiz, answers)

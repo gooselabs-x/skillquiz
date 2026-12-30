@@ -52,15 +52,35 @@ export function layout(fonts: PdfFonts, art: PdfArtwork) {
 		font(size, style)
 		return doc.getTextWidth(clean(label))
 	}
-	function text(label: string, w = INNER, size = 10.5, style: keyof PdfFonts = 'regular', color: Color = ink): Piece {
+	function text(label: string, w = INNER, size = 10.5, style: keyof PdfFonts = 'regular', color: Color = ink,
+		highlight?: { fill: Color; marks: { start: number; text: string }[] }
+	): Piece {
 		font(size, style)
-		const lines: string[] = doc.splitTextToSize(clean(label), w)
+		const source = clean(label)
+		const lines: string[] = doc.splitTextToSize(source, w)
 		const lh = size * (style === 'heading' ? 0.435 : 0.49)
 		return {
 			h: lines.length * lh,
 			draw(x, y) {
 				font(size, style, color)
-				lines.forEach((line, i) => doc.text(line, x, y + (i + 0.74) * lh))
+				let offset = 0
+				lines.forEach((line, i) => {
+					if (highlight) {
+						const pos = source.indexOf(line, offset)
+						if (pos >= 0) {
+							for (const { start, text } of highlight.marks) {
+								const from = Math.max(0, start - pos)
+								const to = Math.min(line.length, start + text.length - pos)
+								if (to <= from) continue
+								const left = doc.getTextWidth(line.slice(0, from))
+								const length = doc.getTextWidth(line.slice(from, to))
+								doc.setFillColor(...highlight.fill).rect(x + left, y + (i + 0.14) * lh, length, lh * 0.78, 'F')
+							}
+							offset = pos + line.length
+						}
+					}
+					doc.text(line, x, y + (i + 0.74) * lh)
+				})
 			}
 		}
 	}

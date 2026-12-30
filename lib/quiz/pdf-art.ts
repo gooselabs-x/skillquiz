@@ -1,8 +1,9 @@
 import { createElement, type ReactElement } from 'react'
-import { AlertTriangle, CheckCircle2, Info, Sparkles, Sprout, Target, Timer, Users } from 'lucide-react'
+import { Info, Timer, Users } from 'lucide-react'
 import { FigureView } from '@/components/quiz/FigureView'
 import type { QuizResult } from './blocks'
 import { CATEGORY_UI } from './category-ui'
+import { resultArt } from './result-art'
 import { QUIZ_ICONS } from './quiz-icons'
 
 export const pdfFontFiles = {
@@ -21,17 +22,19 @@ export function pdfSources(result: QuizResult) {
 		sources[id] = { element: createElement(Icon, { size: 96, color }), size: 96 }
 	}
 	icon('hero', QUIZ_ICONS[result.quiz] ?? CATEGORY_UI[result.category].icon)
+	const art = resultArt(result.quiz, result.category, result.blocks)
 	for (const block of result.blocks) {
 		if (block.type === 'timing') icon('timer', Timer)
 		if (block.type === 'comparison') icon('people', Users)
-		if (block.type === 'strengths') {
-			icon('strengths', Sparkles, '#188b5b')
-			icon('growth', Sprout, '#e56918')
-			icon('plus', CheckCircle2, '#188b5b')
-			icon('target', Target, '#e56918')
+		if (block.type === 'strengths' && art.strengths) {
+			sources.strengths = { src: art.strengths.still }
+			sources.growth = { src: art.growth.still }
+		}
+		if (block.type === 'recommendations' && art.recommendations) {
+			sources.recommendations = { src: art.recommendations.still }
 		}
 		if (block.type === 'disclaimer') {
-			if (block.data.seekHelp) icon('notice', AlertTriangle, '#d76317')
+			if (art.notice) sources.notice = { src: art.notice.still }
 			else icon('notice', Info, '#55514a')
 		}
 		if (block.type !== 'answerReview') continue

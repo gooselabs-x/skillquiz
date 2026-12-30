@@ -351,7 +351,7 @@ export const quizSchema = z.discriminatedUnion('kind', [
 /* ------------------------------------------------------------------ */
 
 const heroData = z
-	.object({ eyebrow: text, title: text, value: text.nullable(), summary: text, tone })
+	.object({ eyebrow: text, title: text, value: text.nullable(), valueCaption: text.optional(), summary: text, tone })
 	.strict()
 
 const gaugeData = z
@@ -359,6 +359,7 @@ const gaugeData = z
 		label: text,
 		percent,
 		valueLabel: text,
+		scoreLabel: text.optional(),
 		segments: z
 			.array(z.object({ label: text, from: percent, to: percent, tone, active: z.boolean() }).strict())
 			.min(2)

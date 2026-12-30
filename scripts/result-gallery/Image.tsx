@@ -1,6 +1,6 @@
 import type { ComponentProps } from 'react'
 
-export default function Image({ src, alt, width, height }: ComponentProps<'img'>) {
+export default function Image({ src, alt, width, height, className }: ComponentProps<'img'>) {
 	// eslint-disable-next-line @next/next/no-img-element
-	return <img src={src} alt={alt} width={width} height={height} />
+	return <img className={className} src={src} alt={alt} width={width} height={height} />
 }
