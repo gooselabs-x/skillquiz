@@ -26,7 +26,7 @@
 		"blog:new": "tsx scripts/blog.ts new",
 		"blog:prepare": "tsx scripts/blog.ts prepare",
 		"blog:check": "tsx scripts/blog.ts check",
-		"start": "next start",
+		"start": "node scripts/start.mjs",
 		"lint": "eslint .",
 		"typecheck": "tsc --noEmit",
 		"test": "vitest run",
