@@ -5,35 +5,35 @@ import { ShareMenu } from './ShareMenu'
 import { Download, Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/gooseui/button'
-import type { QuizResult } from '@/lib/quiz/blocks'
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/gooseui/dialog'
+import { LoginForm } from '@/components/account/LoginForm'
+import { downloadResultPdf } from '@/lib/quiz/pdf-browser'
 import { reachGoal } from '@/lib/analytics/goals'
-import { useResultStats, useResultTime } from './Comparison'
+import { useResultTime } from './Comparison'
 
 interface Props {
-	result: QuizResult
+	quiz: string
+	code: string
 	quizTitle: string
 	url: string
 	shareText: string
 }
 
-export function ResultActions({ result, quizTitle, url, shareText }: Props) {
-	const stats = useResultStats()
+export function ResultActions({ quiz, code, quizTitle, url, shareText }: Props) {
+	const [prompt, setPrompt] = useState<'login' | 'unavailable' | null>(null)
 	const durationSec = useResultTime()
 	const [pdfBusy, setPdfBusy] = useState(false)
 
 	const downloadPdf = async () => {
 		setPdfBusy(true)
 		try {
-			const { downloadResultPdf } = await import('@/lib/quiz/pdf')
-			await downloadResultPdf(
-				result,
-				{ quizTitle, url, date: new Date(), stats, durationSec },
-				`skillquiz-${result.quiz}.pdf`
+			const outcome = await downloadResultPdf(quiz, code, durationSec)
+			if (outcome === 'downloaded') reachGoal('pdf_download', { quiz })
+			else setPrompt(outcome)
+		} catch (error) {
+			toast.error(
+				error instanceof Error && !(error instanceof TypeError) ? error.message : 'Не получилось скачать PDF. Попробуйте ещё раз.'
 			)
-			reachGoal('pdf_download', { quiz: result.quiz })
-		} catch (e) {
-			console.error(e)
-			toast.error('Не получилось собрать PDF. Попробуйте ещё раз.')
 		} finally {
 			setPdfBusy(false)
 		}
@@ -48,19 +48,36 @@ export function ResultActions({ result, quizTitle, url, shareText }: Props) {
 					className='h-11 grow cursor-pointer border px-3 font-semibold sm:grow-0'
 					data-testid='download-pdf'
 				>
-					{pdfBusy ? (
-						<Loader2 className='size-5 animate-spin' />
-					) : (
-						<Download className='size-5' aria-hidden='true' />
-					)}
+					{pdfBusy ? <Loader2 className='size-5 animate-spin' /> : <Download className='size-5' aria-hidden='true' />}
 					Скачать PDF
 				</Button>
-				<ShareMenu
-					quiz={result.quiz}
-					quizTitle={quizTitle}
-					result={{ url, text: shareText }}
-				/>
+				<ShareMenu quiz={quiz} quizTitle={quizTitle} result={{ url, text: shareText }} />
 			</div>
+			<Dialog
+				open={prompt !== null}
+				onOpenChange={open => {
+					if (!open) setPrompt(null)
+				}}
+			>
+				<DialogContent className='ym-hide-content max-h-[90dvh] gap-0 overflow-y-auto rounded-3xl bg-card p-5 sm:max-w-md sm:p-8'>
+					<DialogTitle className='pr-8 text-left text-2xl leading-tight'>
+						{prompt === 'unavailable' ? 'Вход временно недоступен' : 'Войдите, чтобы скачать PDF'}
+					</DialogTitle>
+					<DialogDescription className='mt-3 leading-relaxed'>
+						{prompt === 'unavailable'
+							? 'Попробуйте позже. Сохраните ссылку на результат, чтобы вернуться к нему без повторного прохождения'
+							: 'Подтвердите почту кодом из письма. При первом входе мы создадим кабинет и перенесём в него результаты из этого браузера. PDF скачается автоматически'}
+					</DialogDescription>
+					{prompt === 'login' && (
+						<LoginForm
+							onSignIn={() => {
+								setPrompt(null)
+								void downloadPdf()
+							}}
+						/>
+					)}
+				</DialogContent>
+			</Dialog>
 		</div>
 	)
 }

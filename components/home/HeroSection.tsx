@@ -78,8 +78,7 @@ export function HeroSection() {
 								<div className='whitespace-nowrap'>и понятный разбор</div>
 							</div>
 							<p className='mt-5 max-w-xl text-lg leading-relaxed font-medium text-neutral-950 sm:text-xl dark:text-white/80'>
-								Личность, эмоции, отношения, карьера и деньги. Результат по
-								шкалам, советы и PDF. Бесплатно и без регистрации
+								Личность, эмоции, отношения, карьера и деньги. Тесты и разборы бесплатно, без регистрации. PDF и история доступны после входа
 							</p>
 							<div className='mt-8 flex flex-col gap-3 sm:flex-row'>
 								<Button

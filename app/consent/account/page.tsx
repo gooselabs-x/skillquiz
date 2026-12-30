@@ -1,7 +1,7 @@
 import { pageMetadata } from '@/lib/seo/metadata'
 import Link from 'next/link'
 import { TextPage } from '@/components/layout/TextPage'
-import { LEGAL_UPDATED, OPERATOR } from '@/lib/legal'
+import { OPERATOR } from '@/lib/legal'
 import { SITE } from '@/lib/site'
 
 export const metadata = pageMetadata({
@@ -16,7 +16,7 @@ export default function AccountConsentPage() {
 	return (
 		<TextPage
 			title='Согласие на обработку персональных данных в личном кабинете'
-			lead={`Обновлено ${LEGAL_UPDATED}`}
+			lead='Обновлено 30 декабря 2026'
 			path='/consent/account'
 		>
 			<p>
@@ -26,11 +26,11 @@ export default function AccountConsentPage() {
 				данных на следующих условиях.
 			</p>
 			<h2>Цель обработки</h2>
-			<p>Вход в личный кабинет и хранение в нём моих результатов, чтобы я мог(ла) открыть их на любом своём устройстве.</p>
+			<p>Создание личного кабинета, вход в него, хранение результатов и подготовка PDF по моему запросу.</p>
 			<h2>Перечень данных</h2>
 			<ul>
 				<li>адрес электронной почты: на него отправляется код для входа, в базе хранится только его хеш;</li>
-				<li>пройденные тесты, мои ответы, результаты и даты прохождения;</li>
+				<li>пройденные тесты, мои ответы, результаты, даты прохождения и время выполнения теста на IQ для PDF;</li>
 				<li>даты согласия, создания кабинета и последнего захода;</li>
 				<li>идентификатор сеанса в cookie.</li>
 			</ul>

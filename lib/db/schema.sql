@@ -81,3 +81,15 @@ CREATE TABLE IF NOT EXISTS quiz_attempts (
 );
 CREATE INDEX IF NOT EXISTS quiz_attempts_opened_idx ON quiz_attempts (opened_at);
 CREATE INDEX IF NOT EXISTS quiz_attempts_people_idx ON quiz_attempts (quiz, participant) WHERE finished_at IS NOT NULL;
+
+-- По статьям храним суммарное число просмотров и одну оценку на ключ голосования.
+CREATE TABLE IF NOT EXISTS blog_views (
+	post_id TEXT PRIMARY KEY,
+	views BIGINT NOT NULL DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS blog_ratings (
+	post_id TEXT NOT NULL,
+	vote_id UUID NOT NULL,
+	score SMALLINT NOT NULL CHECK (score BETWEEN 1 AND 5),
+	PRIMARY KEY (post_id, vote_id)
+);

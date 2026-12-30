@@ -36,6 +36,16 @@ describe('События теста', () => {
 		expect(send.mock.calls[0][1]).toMatchObject({ credentials: 'omit', referrerPolicy: 'no-referrer' })
 	})
 
+	it('учитывает согласие и отказ, сохранённые баннером GooseUI', () => {
+		const choice = (status: string) => JSON.stringify({ status, categories: {}, timestamp: Date.now() })
+		const send = browser(choice('accepted'))
+		const a = openAttempt('iq')!
+		expect(a.participant).toBeTruthy()
+		localStorage.setItem('cookieConsent', choice('declined'))
+		expect(advanceAttempt('iq', a, { question: 1 })).toBeUndefined()
+		expect(send).not.toHaveBeenCalled()
+	})
+
 	it('без согласия нет постоянного номера, отказ останавливает отправку', () => {
 		const send = browser()
 		const a = openAttempt('iq')!

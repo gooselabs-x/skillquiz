@@ -30,7 +30,7 @@ export const steps = [
 	},
 	{
 		title: 'Сохраните результат',
-		text: 'Скачайте разбор в PDF или поделитесь ссылкой в Telegram, VK или WhatsApp',
+		text: 'Поделитесь ссылкой в Telegram, VK или WhatsApp. Чтобы скачать PDF, войдите по почте',
 		color: CATEGORY_UI.thinking.color,
 		icon: Download
 	}

@@ -23,16 +23,29 @@ async function mockAccount(page: Page, state: { login: boolean; signedIn: boolea
 	await page.route('**/api/account', route => route.fulfill({ json: state }))
 }
 
-test('кабинет: пустой', async ({ page }, info) => {
+async function signedHistory(page: Page) {
+	await mockAccount(page, { login: true, signedIn: true })
+	const rows = new Map<number, unknown>()
+	await page.route('**/api/account/results', route => {
+		const body = route.request().postDataJSON()
+		if (route.request().method() === 'DELETE') rows.delete(body.at)
+		for (const item of body.items ?? []) {
+			if (item.quiz === 'stress-level') rows.set(item.at, { ...item, summary: { title: 'Итог', value: '1 из 2', percent: 50 } })
+		}
+		return route.fulfill({ json: { rows: Array.from(rows.values()) } })
+	})
+}
+
+test('кабинет: пустой после входа', async ({ page }, info) => {
 	const errors = await prepare(page)
-	await mockAccount(page, { login: false, signedIn: false })
+	await signedHistory(page)
 	await page.goto('/account')
 	await expect(page.locator('h1')).toHaveText('Личный кабинет')
 	await expect(page.getByRole('heading', { name: 'Здесь появятся ваши результаты' })).toBeVisible()
 	await expect(page.getByRole('heading', { name: 'С чего начать' })).toBeVisible()
 	// В записи Вебвизора вместо текста кабинета случайные буквы: так обещает политика
 	await expect(page.locator('.ym-hide-content').filter({ hasText: 'Здесь появятся ваши результаты' })).toHaveCount(1)
-	// Вход на сервере не настроен: формы нет
+	// Повторный вход не нужен
 	await expect(page.getByLabel('Почта')).toHaveCount(0)
 	await expect(page.locator('meta[name="robots"]').first()).toHaveAttribute('content', /noindex/)
 	await expectNoHorizontalScroll(page)
@@ -40,9 +53,9 @@ test('кабинет: пустой', async ({ page }, info) => {
 	expect(errors, errors.join('\n')).toEqual([])
 })
 
-test('кабинет: история без входа, удаление и возврат', async ({ page }, info) => {
+test('кабинет: история после входа, удаление и возврат', async ({ page }, info) => {
 	const errors = await prepare(page)
-	await mockAccount(page, { login: false, signedIn: false })
+	await signedHistory(page)
 	const now = Date.now()
 	await withHistory(
 		page,
@@ -88,7 +101,7 @@ test('кабинет: история без входа, удаление и во
 
 test('кабинет: результат до появления истории не теряется', async ({ page }) => {
 	await prepare(page)
-	await mockAccount(page, { login: false, signedIn: false })
+	await signedHistory(page)
 	await withHistory(page, [], { 'sq:last:stress-level': code(2) })
 	await page.goto('/account')
 	await expect(page.getByTestId('history-card')).toContainText('Дата не записана')
@@ -150,7 +163,8 @@ test('кабинет: вход по коду из письма и выход', a
 
 	await press(info, page.getByRole('button', { name: 'Выйти' }))
 	await expect(page.getByText('История убрана из этого браузера')).toBeVisible()
-	await expect(page.getByRole('heading', { name: 'Здесь появятся ваши результаты' })).toBeVisible()
+	await expect(page.getByLabel('Почта')).toBeVisible()
+	await expect(page.getByTestId('history-card')).toHaveCount(0)
 	expect(await page.evaluate(() => localStorage.getItem('sq:account'))).toBeNull()
 	expect(errors.filter(e => !e.includes('400'))).toEqual([])
 })
@@ -169,7 +183,7 @@ test('кабинет: вышли, пока грузилась история', a
 	await page.route('**/api/account/logout', route => route.fulfill({ json: { saved: true } }))
 	await page.goto('/account')
 	await press(info, page.getByRole('button', { name: 'Выйти' }))
-	const empty = page.getByRole('heading', { name: 'Здесь появятся ваши результаты' })
+	const empty = page.getByLabel('Почта')
 	await expect(empty).toBeVisible()
 
 	const late = page.waitForResponse('**/api/account/results')
@@ -187,13 +201,13 @@ test('кабинет: при выходе последний результат 
 	const entry = { quiz: 'stress-level', code: code(1), at: Date.now() }
 	await withHistory(page, [entry], { 'sq:account': 'a•••@mail.ru' })
 	await page.route('**/api/account/results', route => route.fulfill({ status: 503, json: { error: 'Кабинет сейчас недоступен' } }))
-	await page.route('**/api/history', route => route.fulfill({ json: { rows: [] } }))
 	await page.route('**/api/account/logout', route => route.fulfill({ json: { saved: false } }))
 	await page.goto('/account')
 	await press(info, page.getByRole('button', { name: 'Выйти' }))
 	await expect(page.getByText('последние результаты не попали в кабинет')).toBeVisible()
 	await expect(page.getByText('История убрана из этого браузера')).toHaveCount(0)
-	await expect(page.getByTestId('history-card')).toHaveCount(1)
+	await expect(page.getByTestId('history-card')).toHaveCount(0)
+	expect(await page.evaluate(() => JSON.parse(localStorage.getItem('sq:history')!))).toEqual([entry])
 })
 
 test('кабинет: пока результат удаляется, второй раз не нажать', async ({ page }) => {
@@ -226,30 +240,62 @@ test('кабинет: пока результат удаляется, второ
 	expect(removals).toBe(1)
 })
 
-test('кабинет: опоздавшие итоги не стирают те, что пришли со входом', async ({ page }, info) => {
-	await prepare(page)
-	await mockAccount(page, { login: true, signedIn: false })
-	const local = { quiz: 'stress-level', code: code(1), at: Date.now() }
-	const phone = { quiz: 'temperament', code: code(1), at: Date.now() - DAY }
-	await withHistory(page, [local])
-	let answer = () => {}
-	const signedIn = new Promise<void>(resolve => (answer = resolve))
-	await page.route('**/api/history', async route => {
-		await signedIn
-		await route.fulfill({ json: { rows: [{ ...local, summary: { title: 'Старый ответ', value: null, percent: null } }] } })
+for (const login of [true, false]) {
+	test(`кабинет: гость не видит локальные данные, вход ${login ? 'включён' : 'выключен'}`, async ({ page }) => {
+		await prepare(page)
+		await mockAccount(page, { login, signedIn: false })
+		const entry = { quiz: 'stress-level', code: code(1), at: Date.now() }
+		await withHistory(page, [entry], { 'sq:account': 'a•••@mail.ru' })
+		const requests: string[] = []
+		page.on('request', r => {
+			if (/\/api\/(history|account\/results)$/.test(r.url())) requests.push(r.url())
+		})
+		await page.goto('/account')
+		await expect(page.getByRole('heading', { name: login ? 'Вход и регистрация' : 'Вход временно недоступен' })).toBeVisible()
+		await expect(page.getByTestId('history-card')).toHaveCount(0)
+		await expect(page.getByText('Пройденные тесты')).toHaveCount(0)
+		expect(requests).toEqual([])
 	})
-	await page.route('**/api/account/login', route =>
-		route.fulfill({ json: { rows: [local, phone].map(e => ({ ...e, summary: { title: `Итог: ${e.quiz}`, value: null, percent: null } })) } })
-	)
-	await page.goto('/account')
-	await page.getByLabel('Почта').fill('anna@mail.ru')
-	await press(info, page.locator('label[for="account-agree"]').first())
-	await press(info, page.getByRole('button', { name: 'Код уже есть' }))
-	await page.getByLabel('Код из письма').pressSequentially('123456')
-	await expect(page.getByText('Итог: temperament')).toBeVisible()
-	answer()
-	await expect(page.getByText('Старый ответ')).toBeVisible()
-	await expect(page.getByText('Итог: temperament')).toBeVisible()
+}
+
+test('PDF: после подтверждения почты загрузка начинается сама', async ({ page }, info) => {
+	await prepare(page)
+	const state = { login: true, signedIn: false }
+	await mockAccount(page, state)
+	const result = { quiz: 'stress-level', code: code(1) }
+	const entry = { ...result, at: Date.now() }
+	await withHistory(page, [entry])
+	await page.route('**/api/account/code', route => route.fulfill({ json: { ok: true } }))
+	await page.route('**/api/account/login', route => {
+		expect(route.request().postDataJSON().items).toEqual([entry])
+		state.signedIn = true
+		return route.fulfill({ json: { rows: [{ ...entry, summary: null }] } })
+	})
+	let requests = 0
+	await page.route('**/api/account/pdf', route => {
+		expect(state.signedIn).toBe(true)
+		expect(route.request().postDataJSON()).toEqual(result)
+		requests++
+		return route.fulfill({ contentType: 'application/pdf', body: '%PDF-1.4' })
+	})
+	const path = `/tests/${result.quiz}/result/${result.code}`
+	await page.goto(path)
+	await press(info, page.getByTestId('download-pdf'))
+	const dialog = page.getByRole('dialog', { name: 'Войдите, чтобы скачать PDF' })
+	await expect(dialog).toBeVisible()
+	expect(requests).toBe(0)
+	await expectNoHorizontalScroll(page)
+	await dialog.getByLabel('Почта').fill('reader@example.com')
+	await press(info, dialog.locator('label[for="account-agree"]').first())
+	await press(info, dialog.getByRole('button', { name: 'Получить код' }))
+	const download = page.waitForEvent('download')
+	await dialog.getByLabel('Код из письма').fill('123456')
+	expect((await download).suggestedFilename()).toBe('skillquiz-stress-level.pdf')
+	await expect(dialog).toBeHidden()
+	expect(new URL(page.url()).pathname).toBe(path)
+	expect(requests).toBe(1)
+	const goals = await page.evaluate(() => (window as unknown as { __goals?: Array<{ goal: string }> }).__goals ?? [])
+	expect(goals.filter(item => item.goal === 'pdf_download')).toHaveLength(1)
 })
 
 test('кабинет: код уже пришёл, а страница перезагрузилась', async ({ page }, info) => {

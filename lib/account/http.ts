@@ -5,7 +5,7 @@ import { findAccount, SESSION_DAYS } from './store'
 /** С префиксом __Host- cookie не подменит ни поддомен, ни страница по http. Без https он не работает */
 const SESSION_COOKIE = process.env.NODE_ENV === 'production' ? '__Host-sq_session' : 'sq_session'
 
-/** Вход работает, только когда на сервере заданы почта и ключ. Без них кабинет живёт в браузере */
+/** Вход работает, только когда на сервере заданы почта и ключ. Без них новые сеансы недоступны */
 export function loginEnabled(): boolean {
 	return Boolean(process.env.SMTP_HOST && process.env.SMTP_FROM && (process.env.ACCOUNT_SECRET ?? '').length >= 32)
 }

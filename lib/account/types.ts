@@ -24,4 +24,4 @@ export interface HistoryRow extends HistoryEntry {
 export const MAX_ENTRIES = 300
 
 /** Редакция согласия из app/consent/account. Меняется вместе с текстом */
-export const CONSENT_VERSION = '2026-12-24'
+export const CONSENT_VERSION = '2026-12-30'

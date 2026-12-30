@@ -226,9 +226,9 @@ describe('история в браузере', () => {
 	it('больше 300 записей не бывает, двойное «Вернуть» не создаёт копию', async () => {
 		const many = Array.from({ length: 305 }, (_, i) => ({ quiz: 'stress-level', code: 'a1', at: 1000 - i }))
 		const device = await open(many, null)
-		respond = () => ({ body: { rows: [] } })
-		await device.loadRows()
-		expect((requests[0].body as { items: unknown[] }).items).toHaveLength(300)
+		respond = () => ({ body: { rows: many.slice(0, 300).map(row) } })
+		expect(await device.loadRows()).toEqual([])
+		expect(requests).toHaveLength(0)
 		await device.removeResult(many[0])
 		device.addResult('stress-level', 'a2')
 		device.restoreResult(many[0])
@@ -236,6 +236,8 @@ describe('история в браузере', () => {
 		const { entries } = device.left()
 		expect(entries).toHaveLength(300)
 		expect(entries.filter((e: LocalEntry) => e.at === many[0].at)).toHaveLength(1)
+		await device.signIn('anna@example.com', '123456')
+		expect((requests[0].body as { items: unknown[] }).items).toHaveLength(300)
 	})
 
 	it('«Вернуть» после удаления возвращает запись и в кабинет', async () => {

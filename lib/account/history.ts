@@ -151,25 +151,19 @@ const sync = () =>
 	})
 
 /** Работает ли на сайте вход. Заодно сверяет с сервером, вошёл ли человек */
-export async function checkLogin(): Promise<boolean> {
+export async function checkLogin() {
 	const started = session
 	const { login, signedIn } = await call<{ login: boolean; signedIn: boolean }>('GET', '/api/account')
 	// Пока шёл запрос, человек вошёл или вышел: ответ уже устарел
-	if (session !== started) return login
+	if (session !== started) return { login, signedIn: false }
 	const current = snapshot()
 	if (signedIn && current.account === null) write({ ...current, account: '' })
 	// Кабинет удалили с другого устройства или прошло полгода
 	if (!signedIn && current.account !== null) forget()
-	return login
+	return { login, signedIn }
 }
 
-/** История с итогами: из кабинета, если человек вошёл, иначе по кодам из браузера */
-export async function loadRows(): Promise<HistoryRow[]> {
-	const { account, entries } = snapshot()
-	if (account !== null) return sync()
-	if (!entries.length) return []
-	return (await call<{ rows: HistoryRow[] }>('POST', '/api/history', { items: entries.map(plain) })).rows
-}
+export const loadRows = sync
 
 /** Записывает прохождение. Не получилось отправить в кабинет: уйдёт, когда его откроют */
 export function addResult(quiz: string, code: string, durationSec?: number) {

@@ -10,7 +10,7 @@ import type { HistoryRow } from '@/lib/account/types'
 
 /** Сервер шлёт новый код не чаще раза в минуту */
 const RESEND_AFTER = 60
-const LINK = 'underline underline-offset-2'
+const LINK = 'cursor-pointer underline underline-offset-2'
 const BUTTON = 'h-12 w-full border text-base font-semibold'
 
 /** Вход по почте: адрес, потом код из письма. Пароля нет */

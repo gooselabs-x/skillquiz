@@ -547,10 +547,67 @@ body:has([data-page-accent]) [data-quiz-cta] {
 	}
 }
 
+/* Одна строка действий. Справа оставляем место для кнопки закрытия. */
+.gooseui-cookie {
+	padding: 0 calc(.75rem + var(--safe-r)) calc(.75rem + var(--safe-b)) calc(.75rem + var(--safe-l));
+}
+.gooseui-cookie form {
+	pointer-events: auto;
+	max-width: 36rem;
+	padding: .625rem 3rem .625rem .875rem;
+	border-radius: 1.25rem;
+}
+.gooseui-cookie form > button {
+	top: 50%;
+	right: .25rem;
+	translate: 0 -50%;
+	width: 2.5rem;
+	height: 2.5rem;
+}
+.gooseui-cookie [data-cc-row] {
+	flex-direction: row;
+	align-items: center;
+	gap: .625rem;
+}
+.gooseui-cookie [data-cc-row] > [aria-hidden] {
+	border: .125rem solid var(--color-border);
+	background: var(--color-primary);
+	color: var(--color-primary-foreground);
+}
+.gooseui-cookie [data-cc-row] > div {
+	padding-right: 0;
+}
+.gooseui-cookie [data-cc-row] p {
+	text-wrap: balance;
+	font-weight: 500;
+}
+.gooseui-cookie [data-cc-row] p + :empty {
+	display: none;
+}
+.gooseui-cookie [data-cc-actions] button {
+	min-height: 2.5rem;
+	border: .125rem solid var(--color-border);
+	border-radius: .875rem;
+	font-weight: 600;
+}
+@media (width < 23rem) {
+	.gooseui-cookie [data-cc-row] p {
+		font-size: .8125rem;
+	}
+	.gooseui-cookie [data-cc-actions] button {
+		padding-inline: .625rem;
+	}
+}
+@media (width < 44rem) {
+	body:not([data-quiz-active]):has(.gooseui-cookie[open]) [data-scroll-top] {
+		bottom: calc(5.5rem + var(--safe-b));
+	}
+}
+
 /* Пока идёт тест, справочный текст под ним прячем: на телефоне ничего не
    отвлекает от вопроса, а баннер cookie закрывает ответы: он был на старте
    и вернётся после теста (QuizRunner ставит body[data-quiz-active]) */
-body[data-quiz-active] [data-cookie-consent],
+body[data-quiz-active] .gooseui-cookie[open],
 body[data-quiz-active] [data-quiz-extra] {
 	display: none;
 }
@@ -593,7 +650,7 @@ body[data-quiz-active] [data-quiz-extra] {
 }
 
 /* Плашка cookie и кнопка «наверх» лежат поверх страницы и во время перехода */
-:root:active-view-transition:not([data-theme-transition]) [data-cookie-consent] {
+:root:active-view-transition:not([data-theme-transition]) .gooseui-cookie[open] {
 	view-transition-name: cookie-consent;
 }
 

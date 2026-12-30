@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { pdfAssets } from '@/scripts/result-gallery/pdf-assets'
+import { pdfAssets } from '@/lib/quiz/pdf-assets'
 // pdf-parse/index.js при импорте читает тестовый файл из своей папки
 // @ts-ignore нет типов для внутреннего модуля
 import pdfParse from 'pdf-parse/lib/pdf-parse.js'

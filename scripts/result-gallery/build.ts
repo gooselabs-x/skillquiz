@@ -7,7 +7,7 @@ import { QUIZZES } from '../../content/quizzes'
 import { encodeAnswers } from '../../lib/quiz/codec'
 import { buildResult } from '../../lib/quiz/engine'
 import { exampleAnswers } from '../../lib/quiz/example'
-import { pdfAssets } from './pdf-assets'
+import { pdfAssets } from '../../lib/quiz/pdf-assets'
 import { buildResultPdf } from '../../lib/quiz/pdf'
 import { resultPattern, RESULT_PATTERNS } from '../../lib/quiz/templates'
 import { resultArt, categoryArt, comparisonIcon } from '../../lib/quiz/result-art'
@@ -87,7 +87,7 @@ async function build() {
 		jsx: 'automatic', write: false, minify: true,
 		define: { 'process.env.NODE_ENV': '"production"', 'process.env': '{}', fetch: 'offlineStats' },
 		alias: {
-			'@/lib/quiz/pdf': resolve('scripts/result-gallery/offline-pdf.ts'),
+			'@/lib/quiz/pdf-browser': resolve('scripts/result-gallery/offline-pdf.ts'),
 			'next/image': resolve('scripts/result-gallery/Image.tsx')
 		}
 	}).outputFiles as { path: string; text: string }[]
