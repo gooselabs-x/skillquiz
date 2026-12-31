@@ -290,7 +290,7 @@ export function QuizRunner({ quiz }: { quiz: RunnerQuiz }) {
 						</span>
 						<CompletionCount slug={quiz.slug} detailed />
 					</p>
-					<h1 className='mt-4 text-2xl leading-tight [overflow-wrap:anywhere] max-sm:hyphens-auto sm:text-4xl lg:text-5xl'>{quiz.title}</h1>
+					<h1 className='mt-4 text-2xl leading-tight text-balance [overflow-wrap:anywhere] max-sm:hyphens-auto sm:text-4xl lg:text-5xl'>{quiz.title}</h1>
 					<p className='mt-2 font-heading leading-snug text-muted-foreground sm:mt-3 sm:text-2xl'>{quiz.question}</p>
 					<div className='mt-4 flex flex-col gap-3 sm:order-1 sm:mt-8 sm:flex-row sm:items-center'>
 						<Button size='lg' className='h-12 w-full border text-base font-semibold sm:h-14 sm:w-auto sm:px-10 sm:has-[>svg]:px-10' onClick={start} data-testid='quiz-begin'>
