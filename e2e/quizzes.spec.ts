@@ -38,6 +38,7 @@ for (const quiz of QUIZZES) {
 			const count = quiz.questions[i].options.length
 			if (graded) {
 				await expect(slider).toHaveAttribute('max', String(count - 1))
+				await expect(page.getByTestId('scale-label')).toHaveCount(count)
 				await expect(page.getByTestId('quiz-forward')).toBeDisabled()
 			} else await expect(options).toHaveCount(count)
 			if (i === 2) {
@@ -62,7 +63,7 @@ for (const quiz of QUIZZES) {
 			if (graded) {
 				const box = await slider.boundingBox()
 				const fraction = rnd(i) / (count - 1)
-				await slider.tap({ position: { x: 2 + fraction * (box!.width - 4), y: box!.height / 2 } })
+				await slider.tap({ position: { x: box!.height / 2 + fraction * (box!.width - box!.height), y: box!.height / 2 } })
 				await expect(slider).toHaveValue(String(rnd(i)))
 				await expect(page.getByTestId('quiz-forward')).toBeEnabled()
 				await press(info, page.getByTestId('quiz-forward'))

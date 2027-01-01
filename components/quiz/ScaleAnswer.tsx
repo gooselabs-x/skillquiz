@@ -1,4 +1,4 @@
-import { Minus, Plus } from 'lucide-react'
+import type { CSSProperties } from 'react'
 import { Button } from '@/components/gooseui/button'
 import { Slider } from '@/components/gooseui/slider'
 import type { QuestionTemplateProps } from './QuestionTemplate'
@@ -11,48 +11,43 @@ export function ScaleAnswer({
 	onChoose
 }: QuestionTemplateProps) {
 	const { options, text } = question
-	const last = options.length - 1
-	const { answer, position, choose, track, slider } = useMagneticScale(
+	const count = options.length
+	const last = count - 1
+	const { answer, choose, track, slider } = useMagneticScale(
 		last,
 		selected,
 		onChoose
 	)
 	const label = answer === null ? 'Выберите ответ' : options[answer]
+	const long = options.some(option => option.length > 32)
+	const short = options.every(
+		option => option.length <= 16 && !/\S{10}/.test(option)
+	)
 
 	return (
-		<div className={s.scale} data-layout='slider'>
-			<div className={s.controls}>
-				<Button
-					type='button'
-					variant='outline'
-					size='icon'
-					aria-label='Предыдущий вариант'
-					disabled={position === 0}
-					onClick={() => choose(position - 1)}
-				>
-					<Minus aria-hidden='true' />
-				</Button>
-				<div className={s.caption}>
-					{/* Резервируем место для длинных ответов, чтобы дорожка не прыгала под пальцем. */}
-					{options.map(option => (
-						<span aria-hidden='true' key={option}>
-							{option}
-						</span>
+		<div
+			className={s.scale}
+			data-layout='slider'
+			data-count={count}
+			data-long={long}
+			data-short={short}
+			style={{ '--count': count } as CSSProperties}
+		>
+			<div
+				className={s.track}
+				data-empty={answer === null}
+				style={{ '--position': slider.value / last } as CSSProperties}
+				{...track}
+			>
+				<div className={s.rail} aria-hidden='true' data-testid='scale-marks'>
+					{options.map((option, i) => (
+						<span
+							key={option}
+							data-passed={answer !== null && i <= answer}
+							data-number={i + 1}
+						/>
 					))}
-					<output aria-live='polite'>{label}</output>
 				</div>
-				<Button
-					type='button'
-					variant='outline'
-					size='icon'
-					aria-label='Следующий вариант'
-					disabled={position === last}
-					onClick={() => choose(position + 1)}
-				>
-					<Plus aria-hidden='true' />
-				</Button>
-			</div>
-			<div className={s.track} data-empty={answer === null} {...track}>
 				<Slider
 					label={text}
 					size='lg'
@@ -62,9 +57,21 @@ export function ScaleAnswer({
 					formatValue={() => label}
 				/>
 			</div>
-			<div className={s.ends}>
-				<span>{options[0]}</span>
-				<span>{options[last]}</span>
+			<div className={s.labels} role='group' aria-label='Варианты ответа'>
+				{options.map((option, i) => (
+					<Button
+						key={option}
+						type='button'
+						variant='ghost'
+						aria-pressed={i === answer}
+						aria-keyshortcuts={String(i + 1)}
+						data-number={i + 1}
+						data-testid='scale-label'
+						onClick={() => choose(i)}
+					>
+						{option}
+					</Button>
+				))}
 			</div>
 		</div>
 	)
