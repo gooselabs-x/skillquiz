@@ -606,19 +606,20 @@ test('ползунок не подтверждает ответ при движ�
 	await press(info, page.getByTestId('quiz-begin'))
 	const slider = page.getByRole('slider')
 	const next = page.getByTestId('quiz-forward')
-	const minus = page.getByRole('button', { name: 'Предыдущий вариант' })
-	const plus = page.getByRole('button', { name: 'Следующий вариант' })
+	const labels = page.getByTestId('scale-label')
+	await expect(labels).toHaveCount(4)
+	await expect(page.locator('[data-layout=slider] button[aria-pressed=true]')).toHaveCount(0)
 	await expect(next).toBeDisabled()
 	await expect(slider).toHaveAttribute('aria-valuetext', 'Выберите ответ')
-	await press(info, minus)
-	await expect(minus).toBeDisabled()
+	await press(info, labels.first())
+	await expect(labels.first()).toHaveAttribute('aria-pressed', 'true')
 	await expect(slider).toHaveValue('0')
-	await press(info, plus)
+	await press(info, labels.nth(1))
 	await expect(slider).toHaveValue('1')
 	await press(info, next)
 	await expect(page.getByTestId('quiz-counter')).toHaveText('2 из 25')
 	await slider.press('End')
-	await expect(plus).toBeDisabled()
+	await expect(labels.last()).toHaveAttribute('aria-pressed', 'true')
 	await slider.press('ArrowLeft')
 	await expect(slider).toHaveValue('2')
 	await page.reload()
@@ -658,7 +659,7 @@ test('ползунок не подтверждает ответ при движ�
 			return computedStyle.find(rule => rule.name === 'cursor')?.value
 		}
 		expect(await cursorAt(box.x + box.width / 2)).toBe('pointer')
-		const radius = box.height / 4
+		const radius = box.height / 2
 		expect(await cursorAt(box.x + radius)).toBe('grab')
 		await page.mouse.down()
 		expect(await cursorAt(box.x + radius)).toBe('grabbing')
@@ -689,9 +690,23 @@ test('классический магнит плавно ведёт бегуно
 	const box = await slider.boundingBox()
 	if (!box) throw new Error('Нет дорожки ползунка')
 	const point = (step: number) => ({
-		x: box.x + box.height / 4 + step * (box.width - box.height / 2) / 3,
+		x: box.x + box.height / 2 + step * (box.width - box.height) / 3,
 		y: box.y + box.height / 2
 	})
+	const marks = page.getByTestId('scale-marks').locator('span')
+	await expect(marks).toHaveCount(4)
+	for (const [index, mark] of (await marks.all()).entries()) {
+		await expect(mark).toBeVisible()
+		const tick = await mark.boundingBox()
+		if (!tick) throw new Error('Нет отметки на шкале')
+		expect(Math.abs(tick.x + tick.width / 2 - point(index).x)).toBeLessThan(1)
+		expect(Math.abs(tick.y + tick.height / 2 - point(index).y)).toBeLessThan(1)
+		const caption = await page.getByTestId('scale-label').nth(index).boundingBox()
+		if (!caption) throw new Error('Нет подписи')
+		if (caption.width < box.width) {
+			expect(Math.abs(caption.x + caption.width / 2 - point(index).x)).toBeLessThan(1)
+		}
+	}
 	const start = point(1)
 	const end = point(2.25)
 	const touch = info.project.use.hasTouch ? await page.context().newCDPSession(page) : null
@@ -705,6 +720,7 @@ test('классический магнит плавно ведёт бегуно
 	}
 	await expect(slider).toHaveAttribute('aria-valuetext', 'Часто')
 	await expect.poll(async () => Number(await slider.inputValue())).toBeCloseTo(2.116, 1)
+	await expect(marks).toHaveCount(4)
 	await expect(page.getByTestId('quiz-forward')).toBeDisabled()
 	if (touch) {
 		await touch.send('Input.dispatchTouchEvent', {type: 'touchEnd', touchPoints: []})

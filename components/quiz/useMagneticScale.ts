@@ -76,8 +76,8 @@ export function useMagneticScale(
 		input.focus({ preventScroll: true })
 		input.setPointerCapture(e.pointerId)
 		const box = input.getBoundingClientRect()
-		// В CSS высота области захвата равна двум диаметрам бегунка.
-		const radius = box.height / 4
+		// Высота поля равна ширине ручки, включая края захвата.
+		const radius = box.height / 2
 		const width = box.width - 2 * radius
 		const left = box.left + radius
 		const offset = e.clientX - left - (width * input.valueAsNumber) / last

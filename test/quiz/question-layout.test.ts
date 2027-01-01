@@ -124,6 +124,10 @@ describe('Шаблоны вопросов', () => {
 		expect(html).toContain('max="3"')
 		expect(html).toContain('value="1"')
 		expect(html).toContain('Ежедневно или почти ежедневно')
+		expect(html.match(/data-testid="scale-label"/g)).toHaveLength(4)
+		expect(html.match(/aria-pressed="true"/g)).toHaveLength(1)
+		expect(html).not.toContain('Предыдущий вариант')
+		expect(html).not.toContain('Следующий вариант')
 	})
 
 	it('различает градации и сценарии внутри одного теста', () => {
