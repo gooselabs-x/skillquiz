@@ -1,10 +1,12 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
+import Image from 'next/image'
 import Link from 'next/link'
 import { ArrowRight } from 'lucide-react'
 import { Button } from '@/components/gooseui/button'
-import { Card } from '@/components/gooseui/card'
+import { AuthPanel } from '@/components/gooseui/auth-panel'
+import { HeroPattern } from '@/components/global/HeroPattern'
 import { QuizCard } from '@/components/quiz/QuizCard'
 import { checkLogin, entryKey, loadRows, useHistory } from '@/lib/account/history'
 import { groupByQuiz, passedQuizzes, pickNext } from '@/lib/account/overview'
@@ -68,34 +70,57 @@ export function AccountView(props: Props) {
 		)
 	}
 	if (access === 'verified' && account !== null) {
-		return <AccountHistory {...props} account={account} initial={initial} />
+		return (
+			<>
+				<h1 className='mb-6 text-4xl sm:mb-8 sm:text-5xl'>Личный кабинет</h1>
+				<AccountHistory {...props} account={account} initial={initial} />
+			</>
+		)
 	}
 	const unavailable = access === 'unavailable'
 	return (
-		<Card className='ym-hide-content mx-auto max-w-md gap-0 rounded-3xl p-5 sm:p-8'>
-			<h2 className='text-2xl'>{unavailable ? 'Вход временно недоступен' : 'Вход и регистрация'}</h2>
-			{unavailable ? (
-				<>
-					<p className='mt-3 text-sm leading-relaxed'>Попробуйте позже. Тесты и разборы по ссылке доступны без входа</p>
-					<Button className='mt-5 h-12' onClick={() => window.location.reload()}>
+		<div className='grid min-h-[60svh] items-center py-4 sm:py-10'>
+			<AuthPanel
+				className='ym-hide-content [&_[data-slot=auth-visual]]:border-r'
+				heading='h1'
+				title={unavailable ? 'Вход временно недоступен' : 'Вход и регистрация'}
+				description={
+					unavailable
+						? 'Попробуйте позже. Тесты и разборы по ссылке доступны без входа.'
+						: 'Войдите по коду из письма, чтобы открыть историю тестов и скачать отчёты в PDF.'
+				}
+				visual={
+					<div className='relative isolate grid size-full place-items-center'>
+						<HeroPattern />
+						<Image
+							src='/images/spiral-still.webp'
+							alt=''
+							width={540}
+							height={640}
+							unoptimized
+							className='absolute top-0 h-auto w-[86%] max-w-[22rem]'
+						/>
+					</div>
+				}
+				footer={
+					!unavailable &&
+					'При первом входе создадим кабинет и перенесём в него результаты из этого браузера.'
+				}
+			>
+				{unavailable ? (
+					<Button className='h-12' onClick={() => window.location.reload()}>
 						Попробовать снова
 					</Button>
-				</>
-			) : (
-				<>
-					<p className='mt-3 text-sm leading-relaxed text-muted-foreground'>
-						Войдите по коду из письма, чтобы открыть историю тестов и скачивать PDF. При первом входе мы создадим кабинет и перенесём в него
-						результаты из этого браузера
-					</p>
+				) : (
 					<LoginForm
 						onSignIn={rows => {
 							setInitial(rows)
 							setAccess('verified')
 						}}
 					/>
-				</>
-			)}
-		</Card>
+				)}
+			</AuthPanel>
+		</div>
 	)
 }
 

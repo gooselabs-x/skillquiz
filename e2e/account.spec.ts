@@ -139,6 +139,11 @@ test('кабинет: вход по коду из письма и выход', a
 	await page.route('**/api/account/logout', route => route.fulfill({ json: { saved: true } }))
 	await page.goto('/account')
 
+	const panel = page.locator('[data-slot=auth-panel]')
+	await expect(panel.locator('h1')).toHaveText('Вход и регистрация')
+	await expect(page.locator('h1')).toHaveCount(1)
+	await expect(panel.locator('[data-slot=auth-visual]')).toBeVisible({ visible: info.project.name === 'desktop' })
+	await expectNoHorizontalScroll(page)
 	const email = page.getByLabel('Почта')
 	const agree = page.locator('#account-agree')
 	await expect(page.locator('form:has(#account-email)')).toHaveAttribute('novalidate', '')
