@@ -20,7 +20,6 @@ export default function AccountPage() {
 				]}
 			/>
 			<div className='container pb-6'>
-				<h1 className='mb-6 text-4xl sm:mb-8 sm:text-5xl'>Личный кабинет</h1>
 				<AccountView
 					cards={getCards()}
 					sections={getCategoriesWithCounts().map(({ id, short, slugs }) => ({ id, title: short, slugs }))}
