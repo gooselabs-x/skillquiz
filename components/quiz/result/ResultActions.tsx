@@ -6,6 +6,7 @@ import { Download, Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/gooseui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/gooseui/dialog'
+import { AuthPanel } from '@/components/gooseui/auth-panel'
 import { LoginForm } from '@/components/account/LoginForm'
 import { downloadResultPdf } from '@/lib/quiz/pdf-browser'
 import { reachGoal } from '@/lib/analytics/goals'
@@ -60,22 +61,37 @@ export function ResultActions({ quiz, code, quizTitle, url, shareText }: Props) 
 				}}
 			>
 				<DialogContent className='ym-hide-content max-h-[90dvh] gap-0 overflow-y-auto rounded-3xl bg-card p-5 sm:max-w-md sm:p-8'>
-					<DialogTitle className='pr-8 text-left text-2xl leading-tight'>
-						{prompt === 'unavailable' ? 'Вход временно недоступен' : 'Войдите, чтобы скачать PDF'}
-					</DialogTitle>
-					<DialogDescription className='mt-3 leading-relaxed'>
-						{prompt === 'unavailable'
-							? 'Попробуйте позже. Сохраните ссылку на результат, чтобы вернуться к нему без повторного прохождения'
-							: 'Подтвердите почту кодом из письма. При первом входе мы создадим кабинет и перенесём в него результаты из этого браузера. PDF скачается автоматически'}
-					</DialogDescription>
-					{prompt === 'login' && (
-						<LoginForm
-							onSignIn={() => {
-								setPrompt(null)
-								void downloadPdf()
-							}}
-						/>
-					)}
+					<AuthPanel
+						embedded
+						heading='div'
+						title={
+							<DialogTitle className='pr-8 text-left text-2xl leading-tight'>
+								{prompt === 'unavailable'
+									? 'Вход временно недоступен'
+									: 'Войдите, чтобы скачать PDF'}
+							</DialogTitle>
+						}
+						description={
+							<DialogDescription className='leading-relaxed'>
+								{prompt === 'unavailable'
+									? 'Попробуйте позже. Сохраните ссылку на результат, чтобы вернуться к нему без повторного прохождения.'
+									: 'Подтвердите почту кодом из письма. PDF скачается автоматически.'}
+							</DialogDescription>
+						}
+						footer={
+							prompt === 'login' &&
+							'При первом входе создадим кабинет и перенесём в него результаты из этого браузера.'
+						}
+					>
+						{prompt === 'login' && (
+							<LoginForm
+								onSignIn={() => {
+									setPrompt(null)
+									void downloadPdf()
+								}}
+							/>
+						)}
+					</AuthPanel>
 				</DialogContent>
 			</Dialog>
 		</div>

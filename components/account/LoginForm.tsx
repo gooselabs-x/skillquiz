@@ -13,7 +13,7 @@ import type { HistoryRow } from '@/lib/account/types'
 /** Сервер шлёт новый код не чаще раза в минуту */
 const RESEND_AFTER = 60
 const emailSchema = z.string().trim().max(254).email()
-const LINK = 'cursor-pointer underline underline-offset-2'
+const LINK = 'cursor-pointer text-foreground underline underline-offset-2'
 const BUTTON = 'h-12 w-full border text-base font-semibold'
 
 /** Вход по почте: адрес, потом код из письма. Пароля нет */
@@ -78,9 +78,9 @@ export function LoginForm({ onSignIn }: { onSignIn: (rows: HistoryRow[]) => void
 
 	if (step === 'code') {
 		return (
-			<Form key='code' onSubmit={submit} validate={field => /^\s*(\d\s*){6}$/.test(field.value)} className='mt-4 gap-0'>
+			<Form key='code' onSubmit={submit} validate={field => /^\s*(\d\s*){6}$/.test(field.value)} className='gap-0'>
 				<p role='status' className='text-sm leading-relaxed'>
-					Отправили код на <span className='font-semibold break-all'>{maskEmail(email)}</span>. Он действует 10 минут. Если письма
+					Код для <span className='font-semibold break-all'>{maskEmail(email)}</span> действует 10 минут. Если письма
 					нет, проверьте папку «Спам»
 				</p>
 				<Field className='mt-4'>
@@ -110,25 +110,26 @@ export function LoginForm({ onSignIn }: { onSignIn: (rows: HistoryRow[]) => void
 					Войти
 					{icon}
 				</Button>
-				<div className='mt-3 flex flex-wrap justify-between gap-x-4 text-sm'>
-					<button
+				<div className='mt-3 flex flex-wrap justify-between gap-x-3 text-sm'>
+					<Button variant='link'
 						type='button'
 						disabled={busy || wait > 0}
 						onClick={requestCode}
-						className={`py-2 disabled:text-muted-foreground ${wait > 0 ? 'tabular-nums' : LINK}`}
+						className={`px-0 py-2 text-foreground disabled:text-muted-foreground ${wait > 0 ? 'tabular-nums' : LINK}`}
 					>
 						{wait > 0 ? `Новый код через ${wait} с` : 'Прислать новый код'}
-					</button>
-					<button
+					</Button>
+					<Button variant='link'
 						type='button'
 						onClick={() => {
 							setStep('email')
 							setError('')
 						}}
-						className={`py-2 ${LINK}`}
+						disabled={busy}
+						className={`px-0 py-2 ${LINK}`}
 					>
 						Другая почта
-					</button>
+					</Button>
 				</div>
 			</Form>
 		)
@@ -142,7 +143,7 @@ export function LoginForm({ onSignIn }: { onSignIn: (rows: HistoryRow[]) => void
 				if (field.name === 'email') return emailSchema.safeParse(field.value).success
 				if (field.name === 'agree' && field instanceof HTMLInputElement) return field.checked
 			}}
-			className='mt-4 gap-0'
+			className='gap-0'
 		>
 			<Field>
 				<FieldLabel htmlFor='account-email' className='font-semibold group-has-[:required]/field:after:content-none'>
@@ -154,7 +155,7 @@ export function LoginForm({ onSignIn }: { onSignIn: (rows: HistoryRow[]) => void
 					aria-describedby='account-email-error'
 					type='email'
 					autoComplete='email'
-					placeholder='anna@mail.ru'
+					placeholder='name@example.com'
 					required
 					maxLength={254}
 					value={email}
@@ -196,9 +197,9 @@ export function LoginForm({ onSignIn }: { onSignIn: (rows: HistoryRow[]) => void
 				Получить код
 				{icon}
 			</Button>
-			<button type='submit' data-have-code disabled={busy} className={`mt-3 py-2 text-sm ${LINK}`}>
+			<Button variant='link' type='submit' data-have-code disabled={busy} className={`mt-3 py-2 text-sm ${LINK}`}>
 				Код уже есть
-			</button>
+			</Button>
 		</Form>
 	)
 }
