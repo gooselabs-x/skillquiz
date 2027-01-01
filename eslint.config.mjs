@@ -59,6 +59,16 @@ export default tseslint.config(
 		},
 	},
 	{
+		files: ['**/*.{tsx,jsx}'],
+		ignores: ['components/gooseui/form.tsx', 'components/gooseui/cookie-consent.tsx'],
+		rules: {
+			'no-restricted-syntax': ['error', {
+				selector: 'JSXOpeningElement[name.name="form"]',
+				message: 'Используйте Form и FieldError из GooseUI для проверки полей без браузерных подсказок.',
+			}],
+		},
+	},
+	{
 		files: ['**/*.test.{ts,tsx}', '**/*.spec.{ts,tsx}'],
 		rules: {
 			'no-console': 'off',
