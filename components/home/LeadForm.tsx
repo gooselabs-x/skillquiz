@@ -28,6 +28,8 @@ export function LeadForm() {
 	const [state, setState] = useState<'idle' | 'sending' | 'sent'>('idle')
 	const [error, setError] = useState('')
 	const [phone, setPhone] = useState('')
+	const [phoneValid, setPhoneValid] = useState(false)
+	const [submitted, setSubmitted] = useState(false)
 
 	async function submit(event: FormEvent<HTMLFormElement>) {
 		event.preventDefault()
@@ -76,11 +78,11 @@ export function LeadForm() {
 		<Form
 			onSubmit={submit}
 			onChange={() => setError('')}
-			// Ошибки показывают сами поля, подсказка браузера закрыла бы их
-			onInvalidCapture={event => {
-				event.preventDefault()
-				const first = event.currentTarget.querySelector<HTMLElement>(':invalid')
-				if (first === event.target) first.focus()
+			onSubmitCapture={() => setSubmitted(true)}
+			validate={field => {
+				if (field.name === 'name') return Boolean(field.value.trim())
+				if (field.id === 'lead-phone') return phoneValid
+				if (field.name === 'agree' && field instanceof HTMLInputElement) return field.checked
 			}}
 			// ym-hide-content: иначе Метрика забирает хеш телефона, как только человек ушёл с поля
 			className='ym-hide-content on-white gap-0'
@@ -97,8 +99,6 @@ export function LeadForm() {
 						placeholder='Анна'
 						required
 						maxLength={100}
-						pattern='.*\S.*'
-						title='Как к вам обращаться'
 						aria-describedby='lead-name-error'
 						className={`h-12 px-4 ${FIELD}`}
 					/>
@@ -113,7 +113,11 @@ export function LeadForm() {
 					<PhoneInput
 						id='lead-phone'
 						// Без name: с ним номер лежит ещё и в скрытом поле, а его Вебвизор записывает целиком
-						onValueChange={setPhone}
+						onValueChange={(value, meta) => {
+							setPhone(value)
+							setPhoneValid(meta.isValid)
+						}}
+						error={submitted && !phoneValid ? (phone ? PHONE_LABELS.incomplete : PHONE_LABELS.required) : undefined}
 						required
 						defaultCountry='RU'
 						locale='ru'
@@ -144,7 +148,7 @@ export function LeadForm() {
 						name='agree'
 						required
 						aria-describedby='lead-agree-error'
-						className='[--checkbox-checked:var(--color-foreground)] has-[:user-invalid]:[--checkbox-unchecked:var(--color-destructive)]'
+						className='[--checkbox-checked:var(--color-foreground)] has-[input[aria-invalid=true]]:[--checkbox-unchecked:var(--color-destructive)]'
 					/>
 					<FieldLabel
 						htmlFor='lead-agree'

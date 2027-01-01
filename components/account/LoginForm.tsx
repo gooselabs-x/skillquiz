@@ -1,15 +1,18 @@
 import { useEffect, useState, type FormEvent } from 'react'
+import { z } from 'zod'
 import Link from 'next/link'
 import { ArrowRight, Loader2 } from 'lucide-react'
 import { Button } from '@/components/gooseui/button'
 import { Checkbox } from '@/components/gooseui/checkbox'
 import { Field, FieldError, FieldLabel } from '@/components/gooseui/field'
+import { Form } from '@/components/gooseui/form'
 import { Input } from '@/components/gooseui/input'
 import { call, maskEmail, signIn } from '@/lib/account/history'
 import type { HistoryRow } from '@/lib/account/types'
 
 /** Сервер шлёт новый код не чаще раза в минуту */
 const RESEND_AFTER = 60
+const emailSchema = z.string().trim().max(254).email()
 const LINK = 'cursor-pointer underline underline-offset-2'
 const BUTTON = 'h-12 w-full border text-base font-semibold'
 
@@ -75,7 +78,7 @@ export function LoginForm({ onSignIn }: { onSignIn: (rows: HistoryRow[]) => void
 
 	if (step === 'code') {
 		return (
-			<form onSubmit={submit} className='mt-4'>
+			<Form key='code' onSubmit={submit} validate={field => /^\s*(\d\s*){6}$/.test(field.value)} className='mt-4 gap-0'>
 				<p role='status' className='text-sm leading-relaxed'>
 					Отправили код на <span className='font-semibold break-all'>{maskEmail(email)}</span>. Он действует 10 минут. Если письма
 					нет, проверьте папку «Спам»
@@ -93,14 +96,14 @@ export function LoginForm({ onSignIn }: { onSignIn: (rows: HistoryRow[]) => void
 						autoComplete='one-time-code'
 						placeholder='000000'
 						required
-						pattern='\s*(\d\s*){6}'
+						aria-describedby='account-code-error'
 						onChange={event => {
 							setError('')
 							if (event.target.value.replace(/\D/g, '').length === 6) event.target.form?.requestSubmit()
 						}}
 						className='h-14 rounded-[var(--radius)] px-4 text-center font-heading text-2xl font-bold tracking-[0.3em] tabular-nums'
 					/>
-					<FieldError>Нужны шесть цифр</FieldError>
+					<FieldError id='account-code-error'>Нужны шесть цифр</FieldError>
 				</Field>
 				{problem}
 				<Button type='submit' disabled={busy} className={`mt-4 ${BUTTON}`}>
@@ -127,12 +130,20 @@ export function LoginForm({ onSignIn }: { onSignIn: (rows: HistoryRow[]) => void
 						Другая почта
 					</button>
 				</div>
-			</form>
+			</Form>
 		)
 	}
 
 	return (
-		<form onSubmit={submit} className='mt-4'>
+		<Form
+			key='email'
+			onSubmit={submit}
+			validate={field => {
+				if (field.name === 'email') return emailSchema.safeParse(field.value).success
+				if (field.name === 'agree' && field instanceof HTMLInputElement) return field.checked
+			}}
+			className='mt-4 gap-0'
+		>
 			<Field>
 				<FieldLabel htmlFor='account-email' className='font-semibold group-has-[:required]/field:after:content-none'>
 					Почта
@@ -140,6 +151,7 @@ export function LoginForm({ onSignIn }: { onSignIn: (rows: HistoryRow[]) => void
 				<Input
 					id='account-email'
 					name='email'
+					aria-describedby='account-email-error'
 					type='email'
 					autoComplete='email'
 					placeholder='anna@mail.ru'
@@ -152,11 +164,17 @@ export function LoginForm({ onSignIn }: { onSignIn: (rows: HistoryRow[]) => void
 					}}
 					className='h-12 rounded-[var(--radius)] px-4'
 				/>
-				<FieldError>Проверьте адрес почты</FieldError>
+				<FieldError id='account-email-error'>Проверьте адрес почты</FieldError>
 			</Field>
 			<Field className='mt-4'>
 				<div className='flex items-start gap-3'>
-					<Checkbox id='account-agree' name='agree' required />
+					<Checkbox
+						id='account-agree'
+						name='agree'
+						required
+						aria-describedby='account-agree-error'
+						className='has-[input[aria-invalid=true]]:[--checkbox-unchecked:var(--color-destructive)]'
+					/>
 					<FieldLabel
 						htmlFor='account-agree'
 						className='block cursor-pointer leading-snug font-normal group-has-[:required]/field:after:content-none'
@@ -171,7 +189,7 @@ export function LoginForm({ onSignIn }: { onSignIn: (rows: HistoryRow[]) => void
 						</Link>
 					</FieldLabel>
 				</div>
-				<FieldError>Отметьте согласие</FieldError>
+				<FieldError id='account-agree-error'>Отметьте согласие</FieldError>
 			</Field>
 			{problem}
 			<Button type='submit' disabled={busy} className={`mt-4 ${BUTTON}`}>
@@ -181,6 +199,6 @@ export function LoginForm({ onSignIn }: { onSignIn: (rows: HistoryRow[]) => void
 			<button type='submit' data-have-code disabled={busy} className={`mt-3 py-2 text-sm ${LINK}`}>
 				Код уже есть
 			</button>
-		</form>
+		</Form>
 	)
 }
