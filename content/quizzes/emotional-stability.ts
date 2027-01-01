@@ -239,6 +239,7 @@ export default defineIndexQuiz({
 			]
 		}
 	},
+	defaultAnswerLayout: 'slider',
 	questions: [
 		ask('stress', 'Как часто вы чувствуете, что стресс вас подавляет?', [
 			'Почти каждый день',

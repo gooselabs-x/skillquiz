@@ -160,7 +160,7 @@ export function toRunner(q: AnyQuiz): RunnerQuiz {
 				: { promptLayout: question.promptLayout }),
 			...(question.optionFigures
 				? { optionFigures: question.optionFigures, answerLayout: question.answerLayout }
-				: { answerLayout: question.answerLayout })
+				: { answerLayout: question.answerLayout ?? (question.options.length >= 3 ? q.defaultAnswerLayout : undefined) })
 		}))
 	}
 }

@@ -10,6 +10,7 @@ import { Progress as QuizProgress } from '@/components/gooseui/progress'
 import { CornerBadge } from '@/components/ui/corner-badge'
 import { QuizTimer } from './QuizTimer'
 import { elapsedSeconds, timerNote } from '@/lib/quiz/timing'
+import { answerLayout } from '@/lib/quiz/question-layout'
 import { QuestionTemplate } from './QuestionTemplate'
 import type { RunnerQuiz } from '@/lib/quiz/catalog'
 import { CATEGORY_UI } from '@/lib/quiz/category-ui'
@@ -44,6 +45,7 @@ export function QuizRunner({ quiz }: { quiz: RunnerQuiz }) {
 	const [startedAt, setStartedAt] = useState(0)
 	const rootRef = useRef<HTMLDivElement>(null)
 	const attempt = useRef<Attempt | undefined>(undefined)
+	const previousSelection = useRef<number | null | undefined>(undefined)
 	const opened = useRef<string | null>(null)
 	const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
@@ -136,6 +138,7 @@ export function QuizRunner({ quiz }: { quiz: RunnerQuiz }) {
 		attempt.current = advanceAttempt(quiz.slug, attempt.current, { question: 1 })
 		setStartedAt(now)
 		const empty = Array(total).fill(null)
+		previousSelection.current = undefined
 		setAnswers(empty)
 		setIndex(0)
 		setDirection('fwd')
@@ -174,6 +177,7 @@ export function QuizRunner({ quiz }: { quiz: RunnerQuiz }) {
 		[quiz.slug, quiz.timing, router, startedAt]
 	)
 
+	const isSlider = answerLayout(quiz.questions[index]) === 'slider'
 	const choose = useCallback(
 		(option: number) => {
 			if (pending !== null || phase !== 'question') return
@@ -181,8 +185,14 @@ export function QuizRunner({ quiz }: { quiz: RunnerQuiz }) {
 			const next = answers.slice()
 			next[index] = option
 			setAnswers(next)
-			setPending(option)
 			setResumed(false)
+			if (isSlider) {
+				// Сохраняем положение сразу, но отправляем прогресс только при переходе.
+				if (previousSelection.current === undefined) previousSelection.current = answers[index]
+				save(next, index)
+				return
+			}
+			setPending(option)
 			const isLast = index === total - 1
 			const nextIndex = isLast ? index : index + 1
 			const last = attempt.current
@@ -208,8 +218,15 @@ export function QuizRunner({ quiz }: { quiz: RunnerQuiz }) {
 				}
 			}, ADVANCE_DELAY)
 		},
-		[answers, finish, index, pending, phase, quiz.slug, save, total]
+		[answers, finish, index, isSlider, pending, phase, quiz.slug, save, total]
 	)
+
+	// При возврате считаем только итоговую правку ответа, а не каждый шаг ползунка.
+	const sliderChanges = useCallback(() => {
+		const previous = previousSelection.current
+		previousSelection.current = undefined
+		return (attempt.current?.changes ?? 0) + Number(previous != null && previous !== answers[index])
+	}, [answers, index])
 
 	const back = useCallback(() => {
 		if (pending !== null) return
@@ -225,37 +242,52 @@ export function QuizRunner({ quiz }: { quiz: RunnerQuiz }) {
 			return
 		}
 		attempt.current = advanceAttempt(quiz.slug, attempt.current, {
-			question: index, backs: (attempt.current?.backs ?? 0) + 1
+			question: index,
+			answered: answers.filter(a => a !== null).length,
+			changes: sliderChanges(),
+			backs: (attempt.current?.backs ?? 0) + 1
 		})
 		setDirection('back')
 		setIndex(index - 1)
 		save(answers, index - 1)
-	}, [answers, index, pending, quiz.slug, quiz.timing, save])
+	}, [answers, index, pending, quiz.slug, quiz.timing, save, sliderChanges])
 
-	const forward = () => {
-		if (answers[index] === null) return
-		if (index === total - 1) {
+	const forward = useCallback(() => {
+		if (answers[index] === null || pending !== null) return
+		const isLast = index === total - 1
+		attempt.current = advanceAttempt(quiz.slug, attempt.current, {
+			question: isLast ? total : index + 2,
+			answered: answers.filter(a => a !== null).length,
+			changes: sliderChanges()
+		}, isLast)
+		if (isLast) {
 			if (answers.every(a => a !== null)) finish(answers as number[])
 			return
 		}
-		attempt.current = advanceAttempt(quiz.slug, attempt.current, { question: index + 2 })
 		setDirection('fwd')
 		setIndex(index + 1)
 		save(answers, index + 1)
-	}
+	}, [answers, finish, index, pending, quiz.slug, save, sliderChanges, total])
 
 	// Клавиатура: цифры выбирают вариант, стрелка влево — назад
 	useEffect(() => {
 		if (phase !== 'question') return
 		const onKey = (e: KeyboardEvent) => {
-			if (e.metaKey || e.ctrlKey || e.altKey) return
+			if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return
+			const onRange = e.target instanceof HTMLInputElement && e.target.type === 'range'
+			if (isSlider && e.key === 'Enter' && (e.target === document.body || onRange)) {
+				e.preventDefault()
+				if (!e.repeat) forward()
+				return
+			}
+			if (onRange && e.key === 'ArrowLeft') return
 			const n = Number(e.key)
 			if (n >= 1 && n <= quiz.questions[index].options.length) choose(n - 1)
 			if (e.key === 'ArrowLeft') back()
 		}
 		window.addEventListener('keydown', onKey)
 		return () => window.removeEventListener('keydown', onKey)
-	}, [back, choose, index, phase, quiz.questions])
+	}, [back, choose, forward, index, isSlider, phase, quiz.questions])
 
 	const answeredCount = answers.filter(a => a !== null).length
 
@@ -369,8 +401,8 @@ export function QuizRunner({ quiz }: { quiz: RunnerQuiz }) {
 					<ArrowLeft className='mr-1.5 h-4 w-4' aria-hidden='true' />
 					Назад
 				</Button>
-				{answers[index] !== null && pending === null ? (
-					<Button onClick={forward} className='h-11 border font-semibold' data-testid='quiz-forward'>
+				{(isSlider || answers[index] !== null) && pending === null ? (
+					<Button disabled={answers[index] === null} onClick={forward} className='h-11 border font-semibold' data-testid='quiz-forward'>
 						{index === total - 1 ? 'К результату' : 'Дальше'}
 						<ArrowRight className='ml-1.5 h-4 w-4' aria-hidden='true' />
 					</Button>

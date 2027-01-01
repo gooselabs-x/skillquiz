@@ -250,6 +250,7 @@ export default defineIndexQuiz({
 			]
 		}
 	},
+	defaultAnswerLayout: 'slider',
 	questions: [
 		ask('load', 'Как часто вы работаете сверхурочно?', [
 			'Каждый день, это уже норма',

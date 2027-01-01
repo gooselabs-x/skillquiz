@@ -7,10 +7,12 @@ type Scale = 'emotions' | 'cues' | 'communication' | 'relations' | 'groups'
 function situation(
 	scale: Scale,
 	text: string,
-	options: Array<[string, number]>
+	options: Array<[string, number]>,
+	answerLayout: 'slider' | 'list' = 'list'
 ): PointsQuestion<Scale> {
 	return {
 		text,
+		answerLayout,
 		options: options.map(([label, points]) => ({
 			text: label,
 			points: { [scale]: points }
@@ -311,7 +313,7 @@ export default defineIndexQuiz({
 				['Иногда, только если эмоция очевидна', 2],
 				['Редко, плохо разбираюсь в мимике', 1],
 				['Почти никогда, не обращаю на это внимания', 0]
-			]
+			], 'slider'
 		),
 		situation('relations', 'Двое ваших друзей поссорились. Что вы делаете?', [
 			['Остаюсь в стороне и не вмешиваюсь', 2],
@@ -329,7 +331,7 @@ export default defineIndexQuiz({
 				['Иногда, в серьёзных случаях', 2],
 				['Редко, обычно советуются с кем-то другим', 1],
 				['Почти никогда', 0]
-			]
+			], 'slider'
 		),
 		situation('communication', 'Как вы ведёте себя в новой компании?', [
 			['Быстро нахожу общий язык с большинством', 4],
@@ -452,7 +454,7 @@ export default defineIndexQuiz({
 				['Средне, замечаю только очевидное', 2],
 				['Плохо, часто не понимаю, что происходит', 1],
 				['Очень плохо, обычно я занят своими мыслями', 0]
-			]
+			], 'slider'
 		),
 		situation(
 			'communication',
@@ -463,7 +465,7 @@ export default defineIndexQuiz({
 				['Иногда получается', 2],
 				['Плохо, люди редко меняют мнение из-за меня', 1],
 				['Даже не пытаюсь', 0]
-			]
+			], 'slider'
 		),
 		situation(
 			'relations',

@@ -179,6 +179,7 @@ export default defineTypologyQuiz({
 		}
 	},
 	tieOrder: ['lark', 'owl', 'dove'],
+	defaultAnswerLayout: 'slider',
 	questions: [
 		{
 			text: 'Во сколько вы предпочитаете просыпаться в выходные?',

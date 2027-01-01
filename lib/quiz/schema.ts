@@ -62,6 +62,7 @@ const outcomeBand = z.object(outcomeShape).strict()
 const levelBand = z.object({ ...outcomeShape, strengths: texts(2), growth: texts(2) }).strict()
 
 const meta = {
+	defaultAnswerLayout: z.literal('slider').optional(),
 	slug,
 	title: text,
 	question: text,
@@ -142,7 +143,7 @@ const figure = z.discriminatedUnion('type', [
 const questionFields = {
 	text,
 	promptLayout: z.enum(['text', 'image', 'image-text']).optional(),
-	answerLayout: z.enum(['chips', 'faces', 'list', 'image', 'image-text']).optional(),
+	answerLayout: z.enum(['chips', 'faces', 'slider', 'list', 'image', 'image-text']).optional(),
 	figure: figure.optional(),
 	optionFigures: z.array(figure).optional()
 }
@@ -158,6 +159,8 @@ function checkLayout(
 		issue('answerLayout', 'шаблон ответов не соответствует наличию рисунков')
 	if (q.optionFigures && q.optionFigures.length !== q.options.length)
 		issue('optionFigures', 'нужно по одному рисунку на вариант')
+	if (q.answerLayout === 'slider' && q.options.length < 3)
+		issue('answerLayout', 'для ползунка нужно минимум 3 ответа')
 	if (q.answerLayout === 'faces' && ![4, 5].includes(q.options.length))
 		issue('answerLayout', 'шкала с эмоциями рассчитана на 4 или 5 ответов')
 }

@@ -1,0 +1,95 @@
+.scale {
+	width: 100%;
+	overflow-wrap: anywhere;
+	--slider-thumb: var(--color-foreground);
+	--slider-track: color-mix(
+		in srgb,
+		var(--color-foreground) 16%,
+		var(--color-card)
+	);
+}
+
+.controls,
+.ends {
+	display: flex;
+	justify-content: space-between;
+	gap: 0.75rem;
+}
+
+.controls {
+	align-items: center;
+	text-align: center;
+	font-size: 1.125rem;
+	font-weight: 600;
+	line-height: 1.3;
+	margin-bottom: 0.25rem;
+}
+
+.caption {
+	display: grid;
+	align-items: center;
+	min-width: 0;
+}
+
+.caption > * {
+	grid-area: 1 / 1;
+}
+
+.caption span {
+	visibility: hidden;
+}
+
+.controls button {
+	width: 2.75rem;
+	height: 2.75rem;
+	border: 0.0625rem solid var(--color-foreground);
+	border-radius: 50%;
+	background: var(--color-card);
+	cursor: pointer;
+}
+
+.controls button svg {
+	width: 1.125rem;
+	height: 1.125rem;
+}
+
+.track input[type='range'] {
+	--thumb: 1.5rem;
+	height: calc(2 * var(--thumb));
+	touch-action: pan-y;
+}
+
+.track input[type='range']:active {
+	cursor: grabbing;
+}
+
+/* GooseUI уже выделяет фокус кольцом вокруг бегунка. */
+.track input[type='range']:focus-visible {
+	box-shadow: none;
+}
+
+.track[data-empty='true'] {
+	--slider-fill: var(--slider-track);
+	--slider-thumb: var(--color-muted-foreground);
+}
+
+.ends {
+	color: var(--color-muted-foreground);
+	font-size: 0.8125rem;
+	font-weight: 500;
+	line-height: 1.4;
+}
+
+.ends span:last-child {
+	text-align: right;
+}
+
+@container (max-width: 28rem) {
+	.controls {
+		font-size: 1rem;
+		gap: 0.5rem;
+	}
+	.ends {
+		font-size: 0.75rem;
+	}
+}

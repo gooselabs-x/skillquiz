@@ -42,6 +42,8 @@ export interface FaqItem {
 
 /** Поля, общие для всех видов: витрина, SEO и стартовый экран */
 export interface QuizMeta {
+	/** Все текстовые вопросы с тремя и более вариантами образуют шкалу, кроме явно размеченных исключений. */
+	defaultAnswerLayout?: 'slider'
 	/** Адрес страницы /tests/<slug>, латиница и дефисы */
 	slug: string
 	/** Название теста, оно же H1: «Тест на уровень стресса» */
@@ -272,7 +274,7 @@ export type QuestionContent<Option = string> = {
 	| { promptLayout?: 'text'; figure?: never }
 	| { promptLayout?: 'image' | 'image-text'; figure: Figure }
 ) & (
-	| { answerLayout?: 'faces' | 'chips' | 'list'; optionFigures?: never }
+	| { answerLayout?: 'faces' | 'slider' | 'chips' | 'list'; optionFigures?: never }
 	| { answerLayout?: 'image' | 'image-text'; optionFigures: Figure[] }
 )
 

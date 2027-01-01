@@ -1,20 +1,29 @@
-import { AGREE_4, AGREE_5 } from './define'
+import { AGREE_4, ANSWER_SCALES, FREQUENCY_4, FREQUENCY_5 } from './define'
 import type { QuestionContent } from './types'
 
-/** Эмоции обозначают степень согласия, а не количество баллов за ответ. */
+const scales = [
+	AGREE_4,
+	...Object.values(ANSWER_SCALES),
+	FREQUENCY_4,
+	FREQUENCY_5,
+	['Никогда', 'Редко', 'Иногда', 'Часто', 'Постоянно']
+]
+
+/** Сравниваем подписи в обоих направлениях. Баллы не определяют порядок. */
+export function isStandardScale(options: string[]) {
+	return scales.some(
+		scale =>
+			options.length === scale.length &&
+			(scale.every((label, i) => label === options[i]) ||
+				scale.every((label, i) => label === options[options.length - 1 - i]))
+	)
+}
+
 export function answerLayout(
 	question: QuestionContent
 ): NonNullable<QuestionContent['answerLayout']> {
 	if (question.answerLayout) return question.answerLayout
 	if (question.optionFigures) return 'image'
-	const { options } = question
-	if (
-		[AGREE_4, AGREE_5].some(
-			scale =>
-				options.length === scale.length &&
-				scale.every((label, index) => label === options[index])
-		)
-	)
-		return 'faces'
-	return options.every(label => label.length <= 24) ? 'chips' : 'list'
+	if (isStandardScale(question.options)) return 'slider'
+	return question.options.every(label => label.length <= 24) ? 'chips' : 'list'
 }

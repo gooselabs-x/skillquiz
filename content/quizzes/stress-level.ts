@@ -56,6 +56,7 @@ export default defineLevelQuiz({
 		lowLabel: 'Спокойствие',
 		highLabel: 'Перегрузка'
 	},
+	defaultAnswerLayout: 'slider',
 	questions: [
 		{
 			text: 'Как часто вы чувствуете себя подавленным из-за количества дел?',
