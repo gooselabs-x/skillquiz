@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test'
+import { encodeAnswers } from '../lib/quiz/codec'
 import { QUIZZES } from '../content/quizzes'
 import { expectNoBadText, expectNoHorizontalScroll, prepare, press, shot, SITE_URL } from './helpers'
 
@@ -32,7 +33,13 @@ for (const quiz of QUIZZES) {
 			await expect(page.getByTestId('quiz-counter')).toHaveText(`${i + 1} из ${total}`)
 			await expect(page.getByTestId('quiz-question-text')).toHaveText(quiz.questions[i].text)
 			const options = page.getByTestId('quiz-option')
-			await expect(options).toHaveCount(quiz.questions[i].options.length)
+			const slider = page.getByRole('slider')
+			const graded = await slider.count() > 0
+			const count = quiz.questions[i].options.length
+			if (graded) {
+				await expect(slider).toHaveAttribute('max', String(count - 1))
+				await expect(page.getByTestId('quiz-forward')).toBeDisabled()
+			} else await expect(options).toHaveCount(count)
 			if (i === 2) {
 				await expectNoHorizontalScroll(page)
 				if (['stress-level', 'attachment-style', 'financial-literacy'].includes(quiz.slug)) {
@@ -52,10 +59,18 @@ for (const quiz of QUIZZES) {
 				await page.reload()
 				await expect(page.getByTestId('quiz-counter')).toHaveText(`6 из ${total}`)
 			}
-			await press(info, options.nth(rnd(i)))
+			if (graded) {
+				const box = await slider.boundingBox()
+				const fraction = rnd(i) / (count - 1)
+				await slider.tap({ position: { x: 2 + fraction * (box!.width - 4), y: box!.height / 2 } })
+				await expect(slider).toHaveValue(String(rnd(i)))
+				await expect(page.getByTestId('quiz-forward')).toBeEnabled()
+				await press(info, page.getByTestId('quiz-forward'))
+			} else await press(info, options.nth(rnd(i)))
 		}
 
 		await page.waitForURL(new RegExp(`/tests/${quiz.slug}/result/a[0-9a-z]+$`), { timeout: 30_000 })
+		expect(page.url().split('/').at(-1)).toBe(encodeAnswers(quiz.questions.map((_, i) => rnd(i))))
 		const hero = page.getByTestId('result-hero')
 		await expect(hero).toBeVisible()
 		const duration = page.getByTestId('result-duration')

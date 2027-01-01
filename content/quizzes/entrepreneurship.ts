@@ -13,10 +13,12 @@ type Scale =
 function ask(
 	scale: Scale,
 	text: string,
-	options: string[]
+	options: string[],
+	answerLayout: 'slider' | 'list' = 'slider'
 ): PointsQuestion<Scale> {
 	return {
 		text,
+		answerLayout,
 		options: options.map((label, i) => ({
 			text: label,
 			points: { [scale]: i }
@@ -389,7 +391,7 @@ export default defineIndexQuiz({
 			'Обдумываю критику и дорабатываю идею',
 			'Специально использую критику, чтобы её улучшить',
 			'Сам прошу критики: это самый быстрый способ найти слабые места'
-		]),
+		], 'list'),
 		ask(
 			'leadership',
 			'Насколько вам комфортно продавать свою идею или продукт?',
@@ -407,7 +409,7 @@ export default defineIndexQuiz({
 			'Использую разные каналы',
 			'Активно ищу и легко нахожу',
 			'Быстро нахожу почти что угодно через знакомых'
-		]),
+		], 'list'),
 		ask(
 			'risk',
 			'Как вы относитесь к тому, что вложенные в дело деньги можно потерять?',
@@ -472,7 +474,7 @@ export default defineIndexQuiz({
 			'Изучаю и внедряю постепенно',
 			'Активно изучаю и быстро внедряю',
 			'Стараюсь пробовать первым'
-		]),
+		], 'list'),
 		ask(
 			'risk',
 			'Насколько вы готовы пожертвовать стабильностью ради своего дела?',
@@ -497,7 +499,7 @@ export default defineIndexQuiz({
 			'Возможность воплотить свои идеи',
 			'Создать что-то полезное для людей',
 			'Изменить то, как устроена целая отрасль'
-		])
+		], 'list')
 	],
 	bands: {
 		low: {

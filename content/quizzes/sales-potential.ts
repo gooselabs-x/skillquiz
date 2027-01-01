@@ -7,10 +7,12 @@ type Scale = 'contact' | 'persuasion' | 'resilience' | 'drive' | 'relations'
 function ask(
 	scale: Scale,
 	text: string,
-	options: string[]
+	options: string[],
+	answerLayout: 'slider' | 'list' = 'slider'
 ): PointsQuestion<Scale> {
 	return {
 		text,
+		answerLayout,
 		options: options.map((label, i) => ({
 			text: label,
 			points: { [scale]: i }
@@ -283,7 +285,7 @@ export default defineIndexQuiz({
 			'Интересные задачи и профессиональный рост',
 			'Признание и возможность на что-то влиять',
 			'Высокий доход и соревнование с другими'
-		]),
+		], 'list'),
 		ask(
 			'relations',
 			'Как вы ведёте себя на корпоративе или большой вечеринке?',
@@ -330,7 +332,7 @@ export default defineIndexQuiz({
 			'Отвечаю на вопросы и объясняю преимущества',
 			'Выясняю, что именно смущает, и работаю с этим',
 			'Выясняю сомнения и мягко подвожу к решению сейчас'
-		]),
+		], 'list'),
 		ask(
 			'resilience',
 			'Сколько у вас хватает запала в трудных затяжных переговорах?',
@@ -369,7 +371,7 @@ export default defineIndexQuiz({
 				'Остаюсь вежливым, хотя мне неуютно',
 				'Сохраняю спокойствие и решаю проблему',
 				'Воспринимаю как задачу и нахожу способ его успокоить'
-			]
+			], 'list'
 		),
 		ask(
 			'drive',

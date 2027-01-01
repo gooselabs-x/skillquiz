@@ -61,6 +61,7 @@ export default defineLevelQuiz({
 		lowLabel: 'Хаос',
 		highLabel: 'Система'
 	},
+	defaultAnswerLayout: 'slider',
 	questions: [
 		{
 			text: 'Как часто вы составляете план на день или неделю?',

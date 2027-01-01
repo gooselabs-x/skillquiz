@@ -14,6 +14,7 @@
  * Возвращает список проблем; пустой список — тест готов к публикации.
  */
 
+import { isStandardScale } from './question-layout'
 import { resolveResultPlan } from './templates'
 import { blockSchema, quizSchema } from './schema'
 import { buildResult, scoreIndex, scoreKnowledge, scoreLevel, scoreProfile, scoreTypology, scoreCalculator, sortedRanges } from './engine'
@@ -208,6 +209,16 @@ export function auditQuiz(quiz: AnyQuiz, options: AuditOptions = {}): AuditRepor
 		if (seenQ.has(key)) issues.push(`вопрос ${i + 1} повторяет текст другого вопроса`)
 		seenQ.add(key)
 		const opts = q.options.map(o => (typeof o === 'string' ? o : o.text))
+		// Баллы по одной оси бывают и у разных сценариев. Автор выбирает вид ответа.
+		if (opts.length >= 3 && !q.optionFigures && !q.answerLayout && !quiz.defaultAnswerLayout &&
+			quiz.kind !== 'knowledge' && !isStandardScale(opts)) {
+			const targets = new Set(q.options.flatMap(o =>
+				typeof o !== 'string' && 'points' in o ? Object.keys(o.points) : []
+			))
+			if (targets.size <= 1) {
+				issues.push(`вопрос ${i + 1}: укажите answerLayout — slider для градаций, list или chips для разных вариантов`)
+			}
+		}
 		if (new Set(opts).size !== opts.length) issues.push(`вопрос ${i + 1}: варианты повторяются`)
 	})
 

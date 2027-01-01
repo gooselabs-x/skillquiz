@@ -597,3 +597,124 @@ test('рейтинг статьи: выбор звезды, повтор пос�
 	await expect(stats).toContainText('4,5')
 	await expect(stats.getByRole('radio')).toHaveCount(0)
 })
+
+test('ползунок не подтверждает ответ при движении, сохраняет выбор и работает со стрелками', async ({ page }, info) => {
+	const errors = await prepare(page)
+	await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: info.project.name === 'desktop' ? 'dark' : 'light' })
+	if (info.project.name === 'desktop') await page.addInitScript(() => localStorage.setItem('theme', 'dark'))
+	await page.goto('/tests/stress-level')
+	await press(info, page.getByTestId('quiz-begin'))
+	const slider = page.getByRole('slider')
+	const next = page.getByTestId('quiz-forward')
+	const minus = page.getByRole('button', { name: 'Предыдущий вариант' })
+	const plus = page.getByRole('button', { name: 'Следующий вариант' })
+	await expect(next).toBeDisabled()
+	await expect(slider).toHaveAttribute('aria-valuetext', 'Выберите ответ')
+	await press(info, minus)
+	await expect(minus).toBeDisabled()
+	await expect(slider).toHaveValue('0')
+	await press(info, plus)
+	await expect(slider).toHaveValue('1')
+	await press(info, next)
+	await expect(page.getByTestId('quiz-counter')).toHaveText('2 из 25')
+	await slider.press('End')
+	await expect(plus).toBeDisabled()
+	await slider.press('ArrowLeft')
+	await expect(slider).toHaveValue('2')
+	await page.reload()
+	await expect(page.getByTestId('quiz-counter')).toHaveText('2 из 25')
+	await expect(slider).toHaveValue('2')
+	await slider.press('Enter')
+	await expect(page.getByTestId('quiz-counter')).toHaveText('3 из 25')
+	await press(info, page.getByTestId('quiz-back'))
+	await expect(slider).toHaveValue('2')
+	for (let i = 2; i < 14; i++) {
+		await page.keyboard.press('2')
+		await press(info, next)
+		await expect(page.getByTestId('quiz-counter')).toHaveText(`${i + 1} из 25`)
+	}
+	if (info.project.name === 'desktop') {
+		await expect(page.locator('html')).toHaveClass(/dark/)
+		await slider.press('Home')
+		await expect(slider).toHaveValue('0')
+		// Совмещаем начало страницы и окна для координат CDP и мыши.
+		await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }))
+		await slider.scrollIntoViewIfNeeded()
+		const box = await slider.boundingBox()
+		if (!box) throw new Error('Нет дорожки ползунка')
+		const y = box.y + box.height / 2
+		// В Chrome сам бегунок находится в теневом DOM браузера, отдельно от input.
+		const cdp = await page.context().newCDPSession(page)
+		await cdp.send('DOM.enable')
+		await cdp.send('CSS.enable')
+		await cdp.send('DOM.getDocument')
+		const cursorAt = async (x: number) => {
+			await page.mouse.move(x, y)
+			const { backendNodeId } = await cdp.send('DOM.getNodeForLocation', {
+				x: Math.round(x), y: Math.round(y), includeUserAgentShadowDOM: true
+			})
+			const { nodeIds } = await cdp.send('DOM.pushNodesByBackendIdsToFrontend', { backendNodeIds: [backendNodeId] })
+			const { computedStyle } = await cdp.send('CSS.getComputedStyleForNode', { nodeId: nodeIds[0] })
+			return computedStyle.find(rule => rule.name === 'cursor')?.value
+		}
+		expect(await cursorAt(box.x + box.width / 2)).toBe('pointer')
+		const radius = box.height / 4
+		expect(await cursorAt(box.x + radius)).toBe('grab')
+		await page.mouse.down()
+		expect(await cursorAt(box.x + radius)).toBe('grabbing')
+		// В промежутке между ответами мышь уже на дорожке, а бегунок ещё на первой отметке.
+		expect(await cursorAt(box.x + box.width / 10)).toBe('grabbing')
+		await page.mouse.move(box.x + box.width - radius, y, { steps: 12 })
+		await page.mouse.up()
+		expect(await cursorAt(box.x + box.width - radius)).toBe('grab')
+		expect(await cursorAt(box.x + box.width / 2)).toBe('pointer')
+		await cdp.detach()
+		await expect(slider).toHaveValue('3')
+		await slider.press('ArrowLeft')
+		await slider.press('ArrowLeft')
+	} else await slider.press('Space')
+	await expect(slider).toHaveAttribute('aria-valuetext', 'Очень редко')
+	await expectNoHorizontalScroll(page)
+	await page.getByTestId('quiz-question').screenshot({ path: shot(info, 'slider-stress') })
+	expect(errors).toEqual([])
+})
+
+test('классический магнит плавно ведёт бегунок и записывает целый ответ при отпускании', async ({page},info) => {
+	const errors = await prepare(page)
+	await page.emulateMedia({ reducedMotion: 'no-preference' })
+	await page.goto('/tests/stress-level')
+	await press(info, page.getByTestId('quiz-begin'))
+	const slider = page.getByRole('slider')
+	await slider.scrollIntoViewIfNeeded()
+	const box = await slider.boundingBox()
+	if (!box) throw new Error('Нет дорожки ползунка')
+	const point = (step: number) => ({
+		x: box.x + box.height / 4 + step * (box.width - box.height / 2) / 3,
+		y: box.y + box.height / 2
+	})
+	const start = point(1)
+	const end = point(2.25)
+	const touch = info.project.use.hasTouch ? await page.context().newCDPSession(page) : null
+	if (touch) {
+		await touch.send('Input.dispatchTouchEvent', {type: 'touchStart', touchPoints: [start]})
+		await touch.send('Input.dispatchTouchEvent', {type: 'touchMove', touchPoints: [end]})
+	} else {
+		await page.mouse.move(start.x, start.y)
+		await page.mouse.down()
+		await page.mouse.move(end.x, end.y, {steps: 10})
+	}
+	await expect(slider).toHaveAttribute('aria-valuetext', 'Часто')
+	await expect.poll(async () => Number(await slider.inputValue())).toBeCloseTo(2.116, 1)
+	await expect(page.getByTestId('quiz-forward')).toBeDisabled()
+	if (touch) {
+		await touch.send('Input.dispatchTouchEvent', {type: 'touchEnd', touchPoints: []})
+		await touch.detach()
+	} else await page.mouse.up()
+	await expect(slider).toHaveValue('2')
+	await expect(slider).toHaveAttribute('step', '1')
+	await expect(page.getByTestId('quiz-forward')).toBeEnabled()
+	await page.reload()
+	await expect(slider).toHaveValue('2')
+	await expect(slider).toHaveAttribute('aria-valuetext', 'Часто')
+	expect(errors).toEqual([])
+})

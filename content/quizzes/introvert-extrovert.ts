@@ -63,6 +63,7 @@ export default defineLevelQuiz({
 	},
 	questions: [
 		{
+			answerLayout: 'list',
 			text: 'На вечеринке вы, скорее всего, будете:',
 			options: [
 				{
@@ -75,6 +76,7 @@ export default defineLevelQuiz({
 			]
 		},
 		{
+			answerLayout: 'list',
 			text: 'Когда выдаётся свободный вечер, вы предпочитаете:',
 			options: [
 				{ text: 'Собрать компанию или пойти туда, где много людей', score: 4 },
@@ -87,6 +89,7 @@ export default defineLevelQuiz({
 			]
 		},
 		{
+			answerLayout: 'slider',
 			text: 'Как вам удобнее работать?',
 			options: [
 				{ text: 'В команде, постоянно обмениваясь идеями', score: 4 },
@@ -96,6 +99,7 @@ export default defineLevelQuiz({
 			]
 		},
 		{
+			answerLayout: 'list',
 			text: 'После долгого рабочего дня вам хочется:',
 			options: [
 				{ text: 'Встретиться с друзьями и поделиться впечатлениями', score: 4 },
@@ -105,6 +109,7 @@ export default defineLevelQuiz({
 			]
 		},
 		{
+			answerLayout: 'list',
 			text: 'Когда нужно принять важное решение, вы обычно:',
 			options: [
 				{ text: 'Обсуждаете его с несколькими людьми', score: 4 },
@@ -114,6 +119,7 @@ export default defineLevelQuiz({
 			]
 		},
 		{
+			answerLayout: 'slider',
 			text: 'На встречах и собраниях вы:',
 			options: [
 				{ text: 'Активно участвуете в обсуждении', score: 4 },
@@ -123,6 +129,7 @@ export default defineLevelQuiz({
 			]
 		},
 		{
+			answerLayout: 'slider',
 			text: 'Как вам лучше всего изучать что-то новое?',
 			options: [
 				{ text: 'В групповых обсуждениях и спорах', score: 4 },
@@ -132,6 +139,7 @@ export default defineLevelQuiz({
 			]
 		},
 		{
+			answerLayout: 'list',
 			text: 'Когда назревает конфликт, вы:',
 			options: [
 				{ text: 'Сразу открыто обсуждаете проблему', score: 4 },
@@ -141,6 +149,7 @@ export default defineLevelQuiz({
 			]
 		},
 		{
+			answerLayout: 'list',
 			text: 'Лучше всего вы восстанавливаете силы, когда:',
 			options: [
 				{ text: 'Общаетесь с энергичными людьми', score: 4 },
@@ -150,6 +159,7 @@ export default defineLevelQuiz({
 			]
 		},
 		{
+			answerLayout: 'slider',
 			text: 'В новой компании вы:',
 			options: [
 				{ text: 'Легко знакомитесь и сами заводите разговоры', score: 4 },
@@ -162,6 +172,7 @@ export default defineLevelQuiz({
 			]
 		},
 		{
+			answerLayout: 'list',
 			text: 'Какие выходные для вас идеальны?',
 			options: [
 				{ text: 'Активные, с большой компанией', score: 4 },
@@ -171,6 +182,7 @@ export default defineLevelQuiz({
 			]
 		},
 		{
+			answerLayout: 'slider',
 			text: 'Как бы вы описали свою манеру общения?',
 			options: [
 				{ text: 'Громкая и выразительная', score: 4 },
@@ -180,6 +192,7 @@ export default defineLevelQuiz({
 			]
 		},
 		{
+			answerLayout: 'slider',
 			text: 'Звонит телефон. Вы:',
 			options: [
 				{ text: 'С радостью отвечаете и готовы поболтать подольше', score: 4 },
@@ -189,6 +202,7 @@ export default defineLevelQuiz({
 			]
 		},
 		{
+			answerLayout: 'list',
 			text: 'Когда вам тяжело, вы:',
 			options: [
 				{ text: 'Ищете поддержки у многих людей', score: 4 },
@@ -198,6 +212,7 @@ export default defineLevelQuiz({
 			]
 		},
 		{
+			answerLayout: 'list',
 			text: 'Какой отпуск вам ближе?',
 			options: [
 				{ text: 'Активный тур с группой новых людей', score: 4 },
@@ -207,6 +222,7 @@ export default defineLevelQuiz({
 			]
 		},
 		{
+			answerLayout: 'slider',
 			text: 'Где вы работаете продуктивнее всего?',
 			options: [
 				{ text: 'Среди людей, когда вокруг кипит жизнь', score: 4 },
@@ -219,6 +235,7 @@ export default defineLevelQuiz({
 			]
 		},
 		{
+			answerLayout: 'list',
 			text: 'Когда приходится выбирать между двумя вариантами, вы:',
 			options: [
 				{ text: 'Быстро решаете и сразу действуете', score: 4 },
@@ -228,6 +245,7 @@ export default defineLevelQuiz({
 			]
 		},
 		{
+			answerLayout: 'slider',
 			text: 'В разговоре вы чаще:',
 			options: [
 				{ text: 'Говорите больше, чем слушаете', score: 4 },
@@ -237,6 +255,7 @@ export default defineLevelQuiz({
 			]
 		},
 		{
+			answerLayout: 'list',
 			text: 'Встреча на вечер внезапно отменилась. Ваша реакция:',
 			options: [
 				{ text: 'Сразу ищу, с кем увидеться вместо неё', score: 4 },
@@ -246,6 +265,7 @@ export default defineLevelQuiz({
 			]
 		},
 		{
+			answerLayout: 'slider',
 			text: 'В большой толпе людей вы обычно чувствуете себя:',
 			options: [
 				{ text: 'Бодро и воодушевлённо', score: 4 },

@@ -93,6 +93,7 @@ export default defineCalculatorQuiz({
 			return Math.min(MAX_MONTHS, reserve(v) / b)
 		}
 	},
+	defaultAnswerLayout: 'slider',
 	questions: [
 		{
 			text: 'Сколько ваша семья тратит в месяц на жизнь без учёта кредитов? Жильё, еда, транспорт, связь, лекарства',
