@@ -33,7 +33,8 @@
 		"test:watch": "vitest",
 		"test:e2e": "playwright test",
 		"validate:quizzes": "tsx scripts/validate-quizzes.ts",
-		"format": "prettier --write \"**/*.{ts,tsx,js,jsx,json,css,md}\""
+		"format": "prettier --write \"**/*.{ts,tsx,js,jsx,json,css,md}\"",
+		"check:ui": "pnpm build && playwright test --config node_modules/@goose-labs/core/playwright.config.cjs"
 	},
 	"dependencies": {
 		"@paper-design/shaders-react": "^0.0.77",
@@ -64,7 +65,8 @@
 		"tailwind-merge": "^2.5.2",
 		"unist-util-visit": "^5.0.0",
 		"vaul": "^1.1.2",
-		"zod": "^3.22.4"
+		"zod": "^3.22.4",
+		"@goose-labs/core": "0.2.1"
 	},
 	"devDependencies": {
 		"@eslint/js": "^9.39.2",
@@ -90,5 +92,8 @@
 		"typescript": "^5.9.3",
 		"typescript-eslint": "^8.46.0",
 		"vitest": "^3.2.4"
+	},
+	"gooseui": {
+		"schema": 1
 	}
 }
