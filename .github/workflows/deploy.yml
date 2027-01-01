@@ -25,6 +25,11 @@ env:
   LATEST: ${{ (github.ref == 'refs/heads/dev' || github.base_ref == 'dev') && 'preview' || 'latest' }}
 
 jobs:
+  gooseui:
+    permissions:
+      contents: read
+    uses: gooselabs-x/gooseui/.github/workflows/site-check.yml@fe7bc037fac251a34fbd31778b69ab615d1b2dd2 # cli-v0.3.0
+
   check:
     name: ${{ matrix.name }}
     runs-on: ubuntu-latest
@@ -101,7 +106,7 @@ jobs:
   deploy:
     name: Выкладка
     if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev')
-    needs: [check, build]
+    needs: [check, build, gooseui]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment:
