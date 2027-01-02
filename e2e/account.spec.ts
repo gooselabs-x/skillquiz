@@ -428,3 +428,38 @@ test('кабинет: обложка, аватар и закладки сохр�
 	await expect(dialog.getByLabel('Имя')).not.toHaveAttribute('value', 'Алексей Орлов')
 	expect(errors).toEqual([])
 })
+
+test('кабинет: вкладки GooseUI сохраняют отступы при наведении и переключении', async ({ page }, info) => {
+	const errors = await prepare(page)
+	await signedHistory(page)
+	await page.goto('/account')
+	const tabs = page.getByRole('radiogroup', { name: 'Раздел профиля' })
+	const drafts = tabs.locator('label').filter({ hasText: 'Начатые' })
+	const saved = tabs.locator('label').filter({ hasText: 'Сохранённые' })
+	await expect(tabs).toBeVisible()
+	const strip = page.locator('#profile-tabs')
+	expect(await strip.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1)
+	await press(info, saved)
+	await expect(saved.getByRole('radio')).toBeChecked()
+	await expect(page.getByText(/Нажмите на закладку/)).toBeVisible()
+	if (!info.project.use.hasTouch) {
+		await drafts.hover()
+		await expect(drafts).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+		await expect(saved.getByRole('radio')).toBeChecked()
+	}
+	const padding = await drafts.evaluate(element => {
+		const style = getComputedStyle(element)
+		const rem = parseFloat(getComputedStyle(document.documentElement).fontSize)
+		return [parseFloat(style.paddingLeft) / rem, parseFloat(style.paddingRight) / rem]
+	})
+	expect(padding).toEqual([0.75, 0.75])
+	await page.screenshot({ path: shot(info, 'account-tabs') })
+	await saved.getByRole('radio').press('ArrowLeft')
+	await expect(drafts.getByRole('radio')).toBeFocused()
+	await expect(drafts.getByRole('radio')).toBeChecked()
+	await expect(page.getByText('У вас нет начатых тестов.')).toBeVisible()
+	await press(info, tabs.locator('label').filter({ hasText: 'Прогресс' }))
+	await expect(tabs.getByRole('radio', { name: 'Прогресс' })).toBeChecked()
+	await expectNoHorizontalScroll(page)
+	expect(errors).toEqual([])
+})
