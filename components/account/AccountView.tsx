@@ -227,32 +227,39 @@ function AccountHistory({
 				counts={[groups.length, unfinished.length, saved.length]}
 				select={value => {
 					setTab(value)
-					document.getElementById('profile-tabs')?.scrollIntoView({ block: 'start' })
+					const strip = document.getElementById('profile-tabs')
+					strip?.scrollIntoView({ block: 'start' })
+					strip
+						?.querySelector(`input[value="${value}"]`)
+						?.closest('label')
+						?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
 				}}
 			/>
-			<div className='grid items-start gap-x-8 gap-y-8 lg:grid-cols-[minmax(0,1fr)_21rem] lg:grid-rows-[auto_1fr]'>
-				<Tabs id='profile-tabs' value={tab} onValueChange={setTab} className='min-w-0 scroll-mt-20 gap-5'>
-					<TabsList
-						aria-label='Раздел профиля'
-						variant='underline'
-						className='h-12 justify-between gap-1 border-border/20 sm:justify-start sm:gap-6'
-					>
-						{[
-							{ value: 'all', title: 'Результаты', icon: Grid2X2 },
-							{ value: 'drafts', title: 'Начатые', icon: Clock3 },
-							{ value: 'saved', title: 'Сохранённые', icon: Bookmark },
-							{ value: 'stats', title: 'Прогресс', icon: ChartNoAxesColumn }
-						].map(({ value, title, icon: Icon }) => (
-							<TabsTrigger
-								key={value}
-								value={value}
-								className='border-0 px-0 text-[clamp(0.625rem,3vw,0.875rem)] font-semibold tracking-tight sm:tracking-normal'
-							>
-								<Icon className='max-sm:hidden' aria-hidden='true' />
-								{title}
-							</TabsTrigger>
-						))}
-					</TabsList>
+			<div className='grid grid-cols-1 items-start gap-x-8 gap-y-8 lg:grid-cols-[minmax(0,1fr)_21rem] lg:grid-rows-[auto_1fr]'>
+				<Tabs value={tab} onValueChange={setTab}>
+					<div id='profile-tabs' className='-mx-1 scroll-mt-20 overflow-x-auto p-1'>
+						<div className='min-w-max'>
+							<TabsList aria-label='Раздел профиля' variant='underline'>
+								<TabsTrigger value='all'>
+									<Grid2X2 className='max-sm:hidden' aria-hidden='true' />
+									<span className='max-sm:hidden'>Результаты</span>
+									<span className='sm:hidden'>Итоги</span>
+								</TabsTrigger>
+								<TabsTrigger value='drafts'>
+									<Clock3 className='max-sm:hidden' aria-hidden='true' />
+									Начатые
+								</TabsTrigger>
+								<TabsTrigger value='saved'>
+									<Bookmark aria-hidden='true' />
+									<span className='max-sm:sr-only'>Сохранённые</span>
+								</TabsTrigger>
+								<TabsTrigger value='stats'>
+									<ChartNoAxesColumn className='min-[22.5rem]:max-sm:hidden' aria-hidden='true' />
+									<span className='max-[22.5rem]:sr-only'>Прогресс</span>
+								</TabsTrigger>
+							</TabsList>
+						</div>
+					</div>
 					{tab === 'drafts' ? (
 						drafts
 					) : tab === 'stats' ? (
