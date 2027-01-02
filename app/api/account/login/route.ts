@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
+import { readProfile } from '@/lib/account/profile-store'
 import { hashEmail } from '@/lib/account/crypto'
 import { fail, guarded, loginEnabled, setSession } from '@/lib/account/http'
 import { addResults, checkCode, listResults, signIn } from '@/lib/account/store'
@@ -32,6 +33,6 @@ export async function POST(request: NextRequest) {
 		const { accountId, token } = await signIn(emailHash, CONSENT_VERSION)
 		await addResults(accountId, validEntries(items))
 		const rows = withSummaries(await listResults(accountId))
-		return setSession(NextResponse.json({ rows }), token)
+		return setSession(NextResponse.json({ rows, profile: await readProfile(accountId) }), token)
 	})
 }
