@@ -6,7 +6,7 @@ import iq from '@/content/quizzes/iq'
 import personality from '@/content/quizzes/personality-type'
 import stress from '@/content/quizzes/stress-level'
 import { auditQuiz } from '@/lib/quiz/audit'
-import { buildResult, scoreIndex } from '@/lib/quiz/engine'
+import { buildResult, scoreIndex, scoreTypology } from '@/lib/quiz/engine'
 import { exampleAnswers } from '@/lib/quiz/example'
 import { resultBlockId, resultSections, reviewAnchor } from '@/lib/quiz/result-navigation'
 import { resolveResultPlan, resultPattern } from '@/lib/quiz/templates'
@@ -28,8 +28,11 @@ describe('Шаблоны результата', () => {
 		const ids = blocks.map(resultBlockId)
 		expect(new Set(ids).size).toBe(blocks.length)
 		for (const { href } of resultSections(blocks)) expect(ids).toContain(href.slice(1))
+		const temperamentScore = quiz.slug === 'temperament' && quiz.kind === 'typology'
+			? scoreTypology(quiz, exampleAnswers(quiz)) : null
+		const tied = temperamentScore?.primary.score === temperamentScore?.secondary.score && temperamentScore !== null
 		for (const extra of quiz.template?.add ?? []) {
-			expect(blocks.filter(b => b.type === 'list' && b.data.title === extra.title)).toHaveLength(1)
+			expect(blocks.filter(b => b.type === 'list' && b.data.title === extra.title)).toHaveLength(tied ? 0 : 1)
 		}
 		for (const block of blocks) {
 			if (block.type !== 'scaleChart') continue
