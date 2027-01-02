@@ -82,8 +82,16 @@ for (const quiz of QUIZZES) {
 		await expect(page.getByTestId('result-saved')).toBeVisible()
 		await expect(page.getByTestId('result-blocks').locator('[data-block]')).not.toHaveCount(0)
 		if (quiz.kind !== 'knowledge') await expect(page.getByTestId('result-disclaimer')).toBeVisible()
-		if (!quiz.template?.omit?.includes('comparison')) {
-			await expect(page.getByTestId('result-comparison')).not.toContainText('Загружаем')
+		const comparison = page.getByTestId('result-comparison')
+		if (quiz.slug === 'temperament') {
+			// Эта последовательность выбирает каждый из четырёх вариантов по пять раз.
+			const choices = quiz.questions.map((_, i) => rnd(i))
+			expect([0, 1, 2, 3].map(n => choices.filter(choice => choice === n).length)).toEqual([5, 5, 5, 5])
+			await expect(hero.getByRole('heading', { level: 1 })).toHaveText('Смешанный темперамент')
+			await expect(page.locator('[data-block=scaleChart]')).toBeVisible()
+			await expect(comparison).toHaveCount(0)
+		} else if (!quiz.template?.omit?.includes('comparison')) {
+			await expect(comparison).not.toContainText('Загружаем')
 		}
 		await expectNoBadText(page)
 		await expectNoHorizontalScroll(page)
@@ -127,3 +135,14 @@ for (const quiz of QUIZZES) {
 		expect(errors, errors.join('\n')).toEqual([])
 	})
 }
+
+test('тест temperament проходится с ведущим типом и сравнением', async ({ page }) => {
+	const errors = await prepare(page)
+	const answers = [...Array(11).fill(0), ...Array(9).fill(1)]
+	await page.goto(`/tests/temperament/result/${encodeAnswers(answers)}`)
+	await expect(page.getByTestId('result-hero').getByRole('heading', { level: 1 })).toHaveText('Сангвиник')
+	const comparison = page.getByTestId('result-comparison')
+	await expect(comparison).toBeVisible()
+	await expect(comparison).not.toContainText('Загружаем')
+	expect(errors).toEqual([])
+})
