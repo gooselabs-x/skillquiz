@@ -585,23 +585,29 @@ function buildProfile(quiz: ProfileQuiz, answers: Answers): ResultBlock[] {
 	return blocks
 }
 
+export function typologyHero(quiz: TypologyQuiz, score: ReturnType<typeof scoreTypology>) {
+	const type = quiz.types[score.primary.id]
+	const tied = quiz.slug === 'temperament' && score.primary.score === score.secondary.score
+	return {
+		tied,
+		hero: {
+			eyebrow: quiz.typeLabel,
+			title: tied ? 'Смешанный темперамент' : type.title,
+			value: null,
+			summary: tied ? 'Несколько типов набрали одинаковый наибольший балл.' : type.tagline,
+			tone: 'neutral' as const
+		}
+	}
+}
+
 function buildTypology(quiz: TypologyQuiz, answers: Answers): ResultBlock[] {
 	const s = scoreTypology(quiz, answers)
 	const type = quiz.types[s.primary.id]
 	const second = quiz.types[s.secondary.id]
 	const temperament = quiz.slug === 'temperament'
-	const tied = temperament && s.primary.score === s.secondary.score
+	const { tied, hero } = typologyHero(quiz, s)
 	const builders: SlotBuilders<(typeof TEMPLATES.typology)[number]> = {
-		hero: () => ({
-			type: 'hero',
-			data: {
-				eyebrow: quiz.typeLabel,
-				title: tied ? 'Смешанный темперамент' : type.title,
-				value: null,
-				summary: tied ? 'Несколько типов набрали одинаковый наибольший балл.' : type.tagline,
-				tone: 'neutral'
-			}
-		}),
+		hero: () => ({ type: 'hero', data: hero }),
 		typeChart: () => ({
 			type: 'scaleChart',
 			data: {
@@ -738,27 +744,32 @@ function buildKnowledge(quiz: KnowledgeQuiz, answers: Answers): ResultBlock[] {
 	return assemble(quiz, builders, s.bandId)
 }
 
+export function calculatorHero(quiz: CalculatorQuiz, score: ReturnType<typeof scoreCalculator>) {
+	const { band, value } = score
+	const m = quiz.metric
+	const rounded = Number(value.toFixed(m.digits))
+	const prefix = quiz.slug === 'financial-cushion' && rounded > value &&
+		(rounded >= band.to || rounded === m.max) ? '< ' : ''
+	const capped = quiz.slug === 'financial-cushion' && value === m.max
+	return {
+		eyebrow: m.label,
+		title: capped ? 'Предел расчёта' : band.title,
+		value: `${prefix}${formatNumber(value, m.digits)} ${m.unit}`.trim(),
+		summary: capped
+			? `Расчёт достиг предела в ${m.max} месяцев. Проверьте доступный запас и ежемесячные траты в расшифровке.`
+			: band.summary,
+		tone: band.tone
+	}
+}
+
 function buildCalculator(quiz: CalculatorQuiz, answers: Answers): ResultBlock[] {
 	const s = scoreCalculator(quiz, answers)
 	const band = s.band
 	const m = quiz.metric
-	const rounded = Number(s.value.toFixed(m.digits))
-	const prefix = quiz.slug === 'financial-cushion' && rounded > s.value &&
-		(rounded >= band.to || rounded === m.max) ? '< ' : ''
-	const formatted = `${prefix}${formatNumber(s.value, m.digits)} ${m.unit}`.trim()
-	const capped = quiz.slug === 'financial-cushion' && s.value === m.max
+	const hero = calculatorHero(quiz, s)
 	const pct = (v: number) => toPercent(v, m.min, m.max)
 	const builders: SlotBuilders<(typeof TEMPLATES.calculator)[number]> = {
-		hero: () => ({
-			type: 'hero',
-			data: {
-				eyebrow: m.label, title: capped ? 'Предел расчёта' : band.title, value: formatted,
-				summary: capped
-					? 'Расчёт достиг предела в 24 месяца. Проверьте доступный запас и ежемесячные траты в расшифровке.'
-					: band.summary,
-				tone: band.tone
-			}
-		}),
+		hero: () => ({ type: 'hero', data: hero }),
 		breakdown: () => ({
 			type: 'breakdown',
 			data: {
@@ -774,7 +785,7 @@ function buildCalculator(quiz: CalculatorQuiz, answers: Answers): ResultBlock[] 
 			data: {
 				label: m.label,
 				percent: round(pct(s.value)),
-				valueLabel: formatted,
+				valueLabel: hero.value,
 				segments: gaugeSegments(sortedRanges(quiz.bands), s.bandId, pct),
 				lowLabel: `${formatNumber(m.min, m.digits)} ${m.unit}`.trim(),
 				highLabel: `${formatNumber(m.max, m.digits)} ${m.unit}`.trim()

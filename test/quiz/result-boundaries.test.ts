@@ -4,6 +4,7 @@ import { expect, it } from 'vitest'
 // @ts-expect-error у внутреннего модуля pdf-parse нет типов
 import pdfParse from 'pdf-parse/lib/pdf-parse.js'
 import { resultAuditCases } from '../fixtures/result-audit'
+import { withSummaries } from '@/lib/account/summary'
 import { encodeAnswers } from '@/lib/quiz/codec'
 import { buildResult, resultHeadline } from '@/lib/quiz/engine'
 import { formatDescription } from '@/lib/utils'
@@ -59,7 +60,12 @@ it.each(resultAuditCases)('$name: расчёт, трактовка и PDF', asyn
 		for (const row of breakdown?.data.items ?? []) expected.push(row.label, row.value)
 	}
 
-	const url = `https://skillquiz.ru/tests/${quiz.slug}/result/${encodeAnswers(answers)}`
+	const code = encodeAnswers(answers)
+	if (quiz.kind !== 'profile') {
+		const [row] = withSummaries([{ quiz: quiz.slug, code, at: null }])
+		expect(row.summary).toMatchObject({ title, value: value ?? null })
+	}
+	const url = `https://skillquiz.ru/tests/${quiz.slug}/result/${code}`
 	const pdf = buildResultPdf(result, { quizTitle: quiz.title, url, ...await pdfAssets(result), date: new Date('2027-01-02') })
 	const bytes = Buffer.from(pdf.output('arraybuffer'))
 	const { text, numpages } = await pdfParse(bytes)
@@ -68,6 +74,6 @@ it.each(resultAuditCases)('$name: расчёт, трактовка и PDF', asyn
 	for (const fragment of forbidden) expect(plain(text).includes(plain(fragment)), fragment).toBe(false)
 	if (process.env.RESULT_AUDIT_DIR) {
 		await mkdir(process.env.RESULT_AUDIT_DIR, { recursive: true })
-		await writeFile(join(process.env.RESULT_AUDIT_DIR, `${quiz.slug}-${encodeAnswers(answers)}.pdf`), bytes)
+		await writeFile(join(process.env.RESULT_AUDIT_DIR, `${quiz.slug}-${code}.pdf`), bytes)
 	}
 })
