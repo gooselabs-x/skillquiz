@@ -23,6 +23,7 @@ export function HeroSection() {
 					aria-hidden='true'
 					className='pointer-events-none absolute top-0 right-[4%] aspect-[27/32] w-[min(34vw,8rem)] md:w-44 lg:w-52 xl:h-full xl:w-auto'
 				>
+					<source media='(max-width: 39.999rem)' srcSet='/images/spiral-still.webp' />
 					<AnimatedSources
 						small='(max-width: 79.999rem)'
 						still='/images/spiral-still.webp'

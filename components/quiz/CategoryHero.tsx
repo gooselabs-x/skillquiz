@@ -83,7 +83,10 @@ export function CategoryHero({ sections }: { sections: Section[] }) {
 										: '-mt-8 self-start sm:-mt-14 lg:top-0 lg:mt-0 lg:h-full'
 								)}
 							>
-								{!showMotion && <source srcSet={`${figure}-still.webp`} />}
+								<source
+									media={showMotion ? '(max-width: 39.999rem)' : undefined}
+									srcSet={`${figure}-still.webp`}
+								/>
 								<AnimatedSources
 									small='(max-width: 63.999rem)'
 									still={`${figure}-still.webp`}

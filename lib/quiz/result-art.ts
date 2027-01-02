@@ -76,7 +76,7 @@ export type ResultArt = { notice?: ResultIconFiles } & (
 			growth: ResultIconFiles
 			recommendations?: never
 	  }
-	| { recommendations: ResultIconFiles; strengths?: never; growth?: never }
+	| { recommendations?: ResultIconFiles; strengths?: never; growth?: never }
 )
 
 export function usesWarningIcon(data: DisclaimerData) {
@@ -98,6 +98,7 @@ export function resultArt(
 	if (blocks.some(block => block.type === 'strengths')) {
 		return { notice, strengths: files(strengths), growth: files(growth) }
 	}
+	if (!blocks.some(block => block.type === 'recommendations')) return { notice }
 	return {
 		notice,
 		recommendations: files(category === 'finance' ? 'target' : growth)

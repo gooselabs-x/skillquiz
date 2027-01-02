@@ -524,7 +524,15 @@ function buildProfile(quiz: ProfileQuiz, answers: Answers): ResultBlock[] {
 	const s = scoreProfile(quiz, answers)
 	const rows = scaleRows(s.scales, quiz.scales)
 	const { top, bottom } = strongWeak(s.scales, quiz.scales)
-	const leaders = [...rows].sort((a, b) => b.percent - a.percent).slice(0, 2)
+	const leaders = [...rows].sort((a, b) => b.percent - a.percent)
+	const personality = quiz.slug === 'personality-type'
+	const even = personality && leaders[0].percent === leaders[leaders.length - 1].percent
+	const strengths = top.filter(x => !personality || x.percent >= 65)
+	const growth = bottom.filter(x => !personality || x.percent < 35)
+	const rankedSummary = even
+		? `У всех пяти черт одинаковый результат: ${leaders[0].percent}%.`
+		: `Наибольший балл: ${leaders.filter(l => l.percent === leaders[0].percent)
+			.map(l => `${l.label.toLowerCase()} (${l.percent}%)`).join(', ')}.`
 	const interactive = quiz.template?.interactiveScales
 	const builders: SlotBuilders<(typeof TEMPLATES.profile)[number]> = {
 		hero: () => ({
@@ -533,9 +541,9 @@ function buildProfile(quiz: ProfileQuiz, answers: Answers): ResultBlock[] {
 				eyebrow: 'Ваш результат',
 				title: quiz.profileLabel,
 				value: null,
-				summary: `${quiz.profileSummary} Ярче всего выражены: ${leaders
-					.map(l => `${l.label.toLowerCase()} (${l.percent}%)`)
-					.join(' и ')}.`,
+				summary: personality ? `${quiz.profileSummary} ${rankedSummary}`
+					: `${quiz.profileSummary} Ярче всего выражены: ${leaders.slice(0, 2)
+						.map(l => `${l.label.toLowerCase()} (${l.percent}%)`).join(' и ')}.`,
 				tone: 'neutral'
 			}
 		}),
@@ -557,28 +565,49 @@ function buildProfile(quiz: ProfileQuiz, answers: Answers): ResultBlock[] {
 		strengths: () => ({
 			type: 'strengths',
 			data: {
-				strengths: top.map(x => quiz.scales[x.id].strength),
-				growth: bottom.map(x => quiz.scales[x.id].growth)
+				strengths: strengths.length ? strengths.map(x => quiz.scales[x.id].strength)
+					: ['Ни одна черта не попала в высокий диапазон. Прочитайте расшифровки отдельных шкал.'],
+				growth: growth.length ? growth.map(x => quiz.scales[x.id].growth)
+					: ['Ни одна черта не попала в низкий диапазон. Выбирайте, что развивать, исходя из своих целей.']
 			}
 		}),
 		recommendations: () => ({
 			type: 'recommendations',
-			data: { title: 'Что делать дальше?', items: uniq(bottom.flatMap(x => quiz.scales[x.id].tips)) }
+			data: { title: 'Что делать дальше?', items: growth.length ? uniq(growth.flatMap(x => quiz.scales[x.id].tips))
+				: ['Выберите одну шкалу, которая важна для вашей текущей цели, и сопоставьте её описание с недавним примером из жизни.'] }
 		}),
 		disclaimer: () => ({ type: 'disclaimer', data: { kind: quiz.disclaimer, seekHelp: false } })
 	}
-	return assemble(quiz, builders, top[0].id)
+	const blocks = assemble(quiz, builders, top[0].id)
+	if (personality && (!strengths.length || leaders[0].percent === leaders[1].percent)) {
+		return blocks.filter(b => b.type !== 'list' || b.data.title !== 'Где пригодится ваша самая сильная черта?')
+	}
+	return blocks
+}
+
+export function typologyHero(quiz: TypologyQuiz, score: ReturnType<typeof scoreTypology>) {
+	const type = quiz.types[score.primary.id]
+	const tied = quiz.slug === 'temperament' && score.primary.score === score.secondary.score
+	return {
+		tied,
+		hero: {
+			eyebrow: quiz.typeLabel,
+			title: tied ? 'Смешанный темперамент' : type.title,
+			value: null,
+			summary: tied ? 'Несколько типов набрали одинаковый наибольший балл.' : type.tagline,
+			tone: 'neutral' as const
+		}
+	}
 }
 
 function buildTypology(quiz: TypologyQuiz, answers: Answers): ResultBlock[] {
 	const s = scoreTypology(quiz, answers)
 	const type = quiz.types[s.primary.id]
 	const second = quiz.types[s.secondary.id]
+	const temperament = quiz.slug === 'temperament'
+	const { tied, hero } = typologyHero(quiz, s)
 	const builders: SlotBuilders<(typeof TEMPLATES.typology)[number]> = {
-		hero: () => ({
-			type: 'hero',
-			data: { eyebrow: quiz.typeLabel, title: type.title, value: null, summary: type.tagline, tone: 'neutral' }
-		}),
+		hero: () => ({ type: 'hero', data: hero }),
 		typeChart: () => ({
 			type: 'scaleChart',
 			data: {
@@ -587,7 +616,7 @@ function buildTypology(quiz: TypologyQuiz, answers: Answers): ResultBlock[] {
 					id: r.id,
 					label: quiz.types[r.id].title,
 					percent: round(r.percent),
-					...(r.id === s.primary.id && { level: 'Ваш тип' })
+					...(r.score === s.primary.score && (tied || r.id === s.primary.id) && { level: tied ? 'Наибольший балл' : 'Ваш тип' })
 				}))
 			}
 		}),
@@ -610,7 +639,23 @@ function buildTypology(quiz: TypologyQuiz, answers: Answers): ResultBlock[] {
 		}),
 		disclaimer: () => ({ type: 'disclaimer', data: { kind: quiz.disclaimer, seekHelp: type.seekHelp === true } })
 	}
-	return assemble(quiz, builders, s.primary.id)
+	const blocks = assemble(quiz, builders, s.primary.id)
+	if (tied) {
+		return blocks.flatMap((block): ResultBlock[] => {
+			if (block.type === 'text') return [{
+				type: 'text',
+				data: {
+					title: 'Как читать результат?',
+					paragraphs: ['Сравните доли ответов на диаграмме. Одинаковый балл означает, что в этом тесте ответы одинаково часто совпали с признаками нескольких типов.']
+				}
+			}]
+			return block.type === 'hero' || block.type === 'scaleChart' || block.type === 'disclaimer' ? [block] : []
+		})
+	}
+	if (temperament && (s.secondary.score === 0 || s.secondary.score === s.ranked[2].score)) {
+		return blocks.filter(b => b.type !== 'secondary')
+	}
+	return blocks
 }
 
 function buildKnowledge(quiz: KnowledgeQuiz, answers: Answers): ResultBlock[] {
@@ -624,6 +669,7 @@ function buildKnowledge(quiz: KnowledgeQuiz, answers: Answers): ResultBlock[] {
 		percent: t.percent
 	}))
 	const { top, bottom } = strongWeak(topicScales)
+	const iq = quiz.slug === 'iq'
 	const review: AnswerReviewData = {
 		correctCount: s.correct,
 		total: s.total,
@@ -681,8 +727,12 @@ function buildKnowledge(quiz: KnowledgeQuiz, answers: Answers): ResultBlock[] {
 		strengths: () => ({
 			type: 'strengths',
 			data: {
-				strengths: top.map(x => quiz.topics[x.id].strength),
-				growth: bottom.map(x => quiz.topics[x.id].growth)
+				strengths: iq && s.correct === 0
+					? ['В этой попытке нет верных ответов. Разборы показывают ход решения.']
+					: top.filter(x => !iq || x.raw > 0).map(x => quiz.topics[x.id].strength),
+				growth: iq && s.correct === s.total
+					? ['Все задания решены верно. Можно попробовать задачи посложнее.']
+					: bottom.filter(x => !iq || x.percent < 100).map(x => quiz.topics[x.id].growth)
 			}
 		}),
 		recommendations: () => ({
@@ -694,17 +744,32 @@ function buildKnowledge(quiz: KnowledgeQuiz, answers: Answers): ResultBlock[] {
 	return assemble(quiz, builders, s.bandId)
 }
 
+export function calculatorHero(quiz: CalculatorQuiz, score: ReturnType<typeof scoreCalculator>) {
+	const { band, value } = score
+	const m = quiz.metric
+	const rounded = Number(value.toFixed(m.digits))
+	const prefix = quiz.slug === 'financial-cushion' && rounded > value &&
+		(rounded >= band.to || rounded === m.max) ? '< ' : ''
+	const capped = quiz.slug === 'financial-cushion' && value === m.max
+	return {
+		eyebrow: m.label,
+		title: capped ? 'Предел расчёта' : band.title,
+		value: `${prefix}${formatNumber(value, m.digits)} ${m.unit}`.trim(),
+		summary: capped
+			? `Расчёт достиг предела в ${m.max} месяцев. Проверьте доступный запас и ежемесячные траты в расшифровке.`
+			: band.summary,
+		tone: band.tone
+	}
+}
+
 function buildCalculator(quiz: CalculatorQuiz, answers: Answers): ResultBlock[] {
 	const s = scoreCalculator(quiz, answers)
 	const band = s.band
 	const m = quiz.metric
-	const formatted = `${formatNumber(s.value, m.digits)} ${m.unit}`.trim()
+	const hero = calculatorHero(quiz, s)
 	const pct = (v: number) => toPercent(v, m.min, m.max)
 	const builders: SlotBuilders<(typeof TEMPLATES.calculator)[number]> = {
-		hero: () => ({
-			type: 'hero',
-			data: { eyebrow: m.label, title: band.title, value: formatted, summary: band.summary, tone: band.tone }
-		}),
+		hero: () => ({ type: 'hero', data: hero }),
 		breakdown: () => ({
 			type: 'breakdown',
 			data: {
@@ -720,7 +785,7 @@ function buildCalculator(quiz: CalculatorQuiz, answers: Answers): ResultBlock[] 
 			data: {
 				label: m.label,
 				percent: round(pct(s.value)),
-				valueLabel: formatted,
+				valueLabel: hero.value,
 				segments: gaugeSegments(sortedRanges(quiz.bands), s.bandId, pct),
 				lowLabel: `${formatNumber(m.min, m.digits)} ${m.unit}`.trim(),
 				highLabel: `${formatNumber(m.max, m.digits)} ${m.unit}`.trim()

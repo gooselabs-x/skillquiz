@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
+import dynamic from 'next/dynamic'
 import { CompletionCount } from '@/components/quiz/CompletionCount'
 import { useRouter } from 'next/navigation'
 import { ArrowLeft, ArrowRight, Check, Clock, ListChecks, Loader2, RotateCcw } from 'lucide-react'
@@ -11,7 +12,6 @@ import { CornerBadge } from '@/components/ui/corner-badge'
 import { QuizTimer } from './QuizTimer'
 import { elapsedSeconds, timerNote } from '@/lib/quiz/timing'
 import { answerLayout } from '@/lib/quiz/question-layout'
-import { QuestionTemplate } from './QuestionTemplate'
 import type { RunnerQuiz } from '@/lib/quiz/catalog'
 import { CATEGORY_UI } from '@/lib/quiz/category-ui'
 import { QUIZ_ICONS } from '@/lib/quiz/quiz-icons'
@@ -27,6 +27,12 @@ import { questionsLabel, minutesLabel } from '@/lib/utils/pluralize'
 type Phase = 'start' | 'question' | 'finishing'
 
 /** Пауза перед автопереходом: успеть увидеть, что ответ выбран */
+// Стартовая карточка не ждёт код вариантов ответа и интерактивной шкалы.
+const QuestionTemplate = dynamic(
+	() => import('./QuestionTemplate').then(module => module.QuestionTemplate),
+	{ ssr: false }
+)
+
 const ADVANCE_DELAY = 260
 
 /** То же условие, что у варианта compact в globals.css */

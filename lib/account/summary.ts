@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { getQuiz } from '@/lib/quiz/catalog'
 import { decodeAnswers } from '@/lib/quiz/codec'
 import {
+	calculatorHero,
 	formatNumber,
 	levelPercent,
 	scoreCalculator,
@@ -9,7 +10,8 @@ import {
 	scoreKnowledge,
 	scoreLevel,
 	scoreProfile,
-	scoreTypology
+	scoreTypology,
+	typologyHero
 } from '@/lib/quiz/engine'
 import type { Answers, AnyQuiz } from '@/lib/quiz/types'
 import { MAX_ENTRIES, type HistoryEntry, type HistoryRow, type ResultSummary } from './types'
@@ -62,16 +64,17 @@ function summarize(quiz: AnyQuiz, answers: Answers): ResultSummary {
 				.map(s => `${quiz.scales[s.id].label.toLowerCase()} ${Math.round(s.percent)}%`)
 			return { title: `Ярче всего: ${top.join(', ')}`, value: null, percent: null }
 		}
-		case 'typology':
-			return { title: quiz.types[scoreTypology(quiz, answers).primary.id].title, value: null, percent: null }
+		case 'typology': {
+			const { hero: { title, value } } = typologyHero(quiz, scoreTypology(quiz, answers))
+			return { title, value, percent: null }
+		}
 		case 'knowledge': {
 			const s = scoreKnowledge(quiz, answers)
 			return { title: s.band.title, value: `${s.correct} из ${s.total}`, percent: Math.round(s.percent) }
 		}
 		case 'calculator': {
-			const s = scoreCalculator(quiz, answers)
-			const value = `${formatNumber(s.value, quiz.metric.digits)} ${quiz.metric.unit}`.trim()
-			return { title: s.band.title, value, percent: null }
+			const { title, value } = calculatorHero(quiz, scoreCalculator(quiz, answers))
+			return { title, value, percent: null }
 		}
 	}
 }

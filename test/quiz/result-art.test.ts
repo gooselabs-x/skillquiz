@@ -8,21 +8,38 @@ import { resultArt, RESULT_ICONS } from '@/lib/quiz/result-art'
 
 it('для каждой карточки есть анимация в двух форматах и тот же рисунок в PDF', () => {
 	const used = new Set<string>()
-	for (const quiz of QUIZZES) {
-		const result = buildResult(quiz, exampleAnswers(quiz))
+	const temperament = QUIZZES.find(quiz => quiz.slug === 'temperament')!
+	const cases = [
+		...QUIZZES.map(quiz => ({ quiz, answers: exampleAnswers(quiz) })),
+		{ quiz: temperament, answers: temperament.questions.map(() => 0) }
+	]
+	for (const { quiz, answers } of cases) {
+		const result = buildResult(quiz, answers)
 		const art = resultArt(result.quiz, result.category, result.blocks)
 		const pdf = pdfSources(result)
 		const pair = result.blocks.some(b => b.type === 'strengths')
 		if (pair) {
+			expect(art.strengths).toBeDefined()
+			expect(art.growth).toBeDefined()
 			expect(art.strengths?.still).not.toBe(art.growth?.still)
 			expect(art.recommendations).toBeUndefined()
 		} else {
-			expect(result.blocks.some(b => b.type === 'recommendations')).toBe(true)
-			expect(art.recommendations).toBeDefined()
+			expect(art.strengths).toBeUndefined()
+			expect(art.growth).toBeUndefined()
+			if (result.blocks.some(b => b.type === 'recommendations')) {
+				expect(art.recommendations).toBeDefined()
+			} else {
+				expect(quiz.slug).toBe('temperament')
+				expect(result.blocks[0]).toMatchObject({ data: { title: 'Смешанный темперамент' } })
+				expect(art.recommendations).toBeUndefined()
+			}
 		}
 		for (const key of ['strengths', 'growth', 'recommendations'] as const) {
 			const files = art[key]
-			if (!files) continue
+			if (!files) {
+				expect(pdf[key]).toBeUndefined()
+				continue
+			}
 			used.add(files.still)
 			expect(pdf[key]).toEqual({ src: files.still })
 			for (const path of Object.values(files))
