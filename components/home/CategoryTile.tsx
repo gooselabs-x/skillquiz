@@ -81,6 +81,7 @@ export function CategoryTile({ href, label, figure, color }: Props) {
 	return (
 		<Link
 			href={href}
+			prefetch={false}
 			className='group block cursor-pointer rounded-3xl focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring'
 			onPointerEnter={event => {
 				if (
