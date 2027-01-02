@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { z } from 'zod'
 import Link from 'next/link'
 import { ArrowRight, Loader2 } from 'lucide-react'
@@ -7,11 +7,13 @@ import { Checkbox } from '@/components/gooseui/checkbox'
 import { Field, FieldError, FieldLabel } from '@/components/gooseui/field'
 import { Form } from '@/components/gooseui/form'
 import { Input } from '@/components/gooseui/input'
+import { InputOTP, InputOTPGroup, InputOTPSlot } from '@/components/gooseui/otp-input'
 import { call, maskEmail, signIn } from '@/lib/account/history'
 import type { HistoryRow } from '@/lib/account/types'
 
 /** Сервер шлёт новый код не чаще раза в минуту */
 const RESEND_AFTER = 60
+const CODE_LENGTH = 6
 const emailSchema = z.string().trim().max(254).email()
 const LINK = 'cursor-pointer text-foreground underline underline-offset-2'
 const BUTTON = 'h-12 w-full border text-base font-semibold'
@@ -22,6 +24,7 @@ export function LoginForm({ onSignIn }: { onSignIn: (rows: HistoryRow[]) => void
 	const [email, setEmail] = useState('')
 	const [busy, setBusy] = useState(false)
 	const [error, setError] = useState('')
+	const codeInput = useRef<HTMLInputElement>(null)
 	const [wait, setWait] = useState(0)
 
 	useEffect(() => {
@@ -29,6 +32,10 @@ export function LoginForm({ onSignIn }: { onSignIn: (rows: HistoryRow[]) => void
 		const timer = setTimeout(() => setWait(wait - 1), 1000)
 		return () => clearTimeout(timer)
 	}, [wait])
+
+	useEffect(() => {
+		if (error && !busy) codeInput.current?.focus()
+	}, [error, busy])
 
 	async function run(task: () => Promise<void>) {
 		setBusy(true)
@@ -49,6 +56,10 @@ export function LoginForm({ onSignIn }: { onSignIn: (rows: HistoryRow[]) => void
 			setWait(RESEND_AFTER)
 		})
 
+	function verifyCode(code: string) {
+		if (!busy) void run(async () => onSignIn(await signIn(email, code)))
+	}
+
 	function submit(event: FormEvent<HTMLFormElement>) {
 		event.preventDefault()
 		if (busy) return
@@ -61,8 +72,7 @@ export function LoginForm({ onSignIn }: { onSignIn: (rows: HistoryRow[]) => void
 			} else requestCode()
 			return
 		}
-		const code = String(new FormData(event.currentTarget).get('code')).replace(/\D/g, '')
-		run(async () => onSignIn(await signIn(email, code)))
+		verifyCode(String(new FormData(event.currentTarget).get('code')))
 	}
 
 	const problem = error && (
@@ -78,7 +88,7 @@ export function LoginForm({ onSignIn }: { onSignIn: (rows: HistoryRow[]) => void
 
 	if (step === 'code') {
 		return (
-			<Form key='code' onSubmit={submit} validate={field => /^\s*(\d\s*){6}$/.test(field.value)} className='gap-0'>
+			<Form key='code' onSubmit={submit} validate={field => field.value.length === CODE_LENGTH} className='gap-0'>
 				<p role='status' className='text-sm leading-relaxed'>
 					Код для <span className='font-semibold break-all'>{maskEmail(email)}</span> действует 10 минут. Если письма
 					нет, проверьте папку «Спам»
@@ -87,22 +97,25 @@ export function LoginForm({ onSignIn }: { onSignIn: (rows: HistoryRow[]) => void
 					<FieldLabel htmlFor='account-code' className='font-semibold group-has-[:required]/field:after:content-none'>
 						Код из письма
 					</FieldLabel>
-					<Input
-						// Поле появляется в ответ на нажатие, поэтому курсор сразу ставим в него
+					<InputOTP
+						ref={codeInput}
 						autoFocus
 						id='account-code'
 						name='code'
-						inputMode='numeric'
-						autoComplete='one-time-code'
-						placeholder='000000'
+						maxLength={CODE_LENGTH}
 						required
 						aria-describedby='account-code-error'
-						onChange={event => {
-							setError('')
-							if (event.target.value.replace(/\D/g, '').length === 6) event.target.form?.requestSubmit()
-						}}
-						className='h-14 rounded-[var(--radius)] px-4 text-center font-heading text-2xl font-bold tracking-[0.3em] tabular-nums'
-					/>
+						status={busy ? 'pending' : error ? 'error' : 'idle'}
+						onChange={() => setError('')}
+						onComplete={verifyCode}
+						className='cursor-pointer'
+					>
+						<InputOTPGroup className='pointer-events-none w-full font-heading font-bold tabular-nums'>
+							{Array.from({ length: CODE_LENGTH }, (_, index) => (
+								<InputOTPSlot key={index} index={index} className='flex-1' />
+							))}
+						</InputOTPGroup>
+					</InputOTP>
 					<FieldError id='account-code-error'>Нужны шесть цифр</FieldError>
 				</Field>
 				{problem}

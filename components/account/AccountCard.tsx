@@ -21,7 +21,8 @@ export function AccountCard({ account }: { account: string }) {
 	}
 
 	const leave = async () => {
-		if (!(await signOut())) throw new Error('Вы вышли, но последние результаты не попали в кабинет. Они остались в этом браузере')
+		if (!(await signOut()))
+			throw new Error('Вы вышли, но последние результаты не попали в кабинет. Они остались в этом браузере')
 	}
 
 	return (
@@ -46,7 +47,12 @@ export function AccountCard({ account }: { account: string }) {
 						>
 							Удалить
 						</Button>
-						<Button variant='outline' disabled={busy} onClick={() => setConfirming(false)} className='h-11 px-4 font-semibold'>
+						<Button
+							variant='outline'
+							disabled={busy}
+							onClick={() => setConfirming(false)}
+							className='h-11 px-4 font-semibold'
+						>
 							Отмена
 						</Button>
 					</div>
@@ -62,14 +68,15 @@ export function AccountCard({ account }: { account: string }) {
 						<LogOut aria-hidden='true' />
 						Выйти
 					</Button>
-					<button
+					<Button
+						variant='link'
 						type='button'
 						disabled={busy}
 						onClick={() => setConfirming(true)}
 						className='py-2 text-sm text-muted-foreground underline underline-offset-2 hover:text-foreground'
 					>
 						Удалить кабинет
-					</button>
+					</Button>
 				</div>
 			)}
 		</>
