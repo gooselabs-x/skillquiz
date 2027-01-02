@@ -1,7 +1,7 @@
 'use client'
 
 import { useSyncExternalStore } from 'react'
-import { MAX_ENTRIES, type HistoryEntry, type HistoryRow } from './types'
+import { DEFAULT_PROFILE, MAX_ENTRIES, type Profile, type ProfileChange, type HistoryEntry, type HistoryRow } from './types'
 
 /**
  * История тестов в браузере. Вход для неё не нужен. Если человек вошёл в кабинет, главной
@@ -21,6 +21,8 @@ export interface LocalEntry extends HistoryEntry {
 }
 
 interface State {
+	/** Имя и описание не пишем в хранилище браузера */
+	profile?: Profile
 	/** Сначала новые */
 	entries: LocalEntry[]
 	/** Под какой почтой вошли: «a•••@mail.ru». Пустая строка: вошли, но подсказка потерялась. null: не вошли */
@@ -56,7 +58,9 @@ function read(): State {
 const snapshot = () => (state ??= read())
 
 function write(next: State) {
-	if (next.account !== snapshot().account) session++
+	const current = snapshot()
+	if (next.account !== current.account) session++
+	else if (next.account !== null && !next.profile) next = { ...next, profile: current.profile }
 	state = { ...next, entries: next.entries.slice(0, MAX_ENTRIES) }
 	try {
 		localStorage.setItem(HISTORY, JSON.stringify(state.entries))
@@ -74,7 +78,7 @@ if (typeof window !== 'undefined') {
 	window.addEventListener('storage', ({ key }) => {
 		if (key !== null && key !== HISTORY && key !== ACCOUNT) return
 		if (key !== HISTORY) session++
-		state = null
+		state = key === HISTORY ? { ...read(), profile: state?.profile } : null
 		listeners.forEach(listener => listener())
 	})
 }
@@ -129,12 +133,12 @@ function inTurn<T>(job: () => Promise<T>): Promise<T> {
 }
 
 /** Копия истории кабинета. Тест, который закончили, пока шёл запрос, не теряем */
-function fromServer(rows: HistoryRow[], sent: HistoryEntry[], account: string): HistoryRow[] {
+function fromServer(rows: HistoryRow[], sent: HistoryEntry[], account: string, profile?: Profile): HistoryRow[] {
 	const known = new Set([...sent, ...rows].map(entryKey))
 	const added = unsynced().filter(e => !known.has(entryKey(e)))
 	const times = new Map(snapshot().entries.map(e => [entryKey(e), e.durationSec]))
 	const copy = rows.map(row => ({ ...plain(row), synced: true, durationSec: times.get(entryKey(row)) }))
-	write({ account, entries: [...added, ...copy] })
+	write({ account, profile, entries: [...added, ...copy] })
 	return rows
 }
 
@@ -153,14 +157,31 @@ const sync = () =>
 /** Работает ли на сайте вход. Заодно сверяет с сервером, вошёл ли человек */
 export async function checkLogin() {
 	const started = session
-	const { login, signedIn } = await call<{ login: boolean; signedIn: boolean }>('GET', '/api/account')
+	const { login, signedIn, profile } = await call<{ login: boolean; signedIn: boolean; profile?: Profile }>('GET', '/api/account')
 	// Пока шёл запрос, человек вошёл или вышел: ответ уже устарел
 	if (session !== started) return { login, signedIn: false }
 	const current = snapshot()
-	if (signedIn && current.account === null) write({ ...current, account: '' })
+	if (signedIn) {
+		if (current.account === null) write({ ...current, account: '', profile: profile ?? DEFAULT_PROFILE })
+		else {
+			state = { ...current, profile: profile ?? DEFAULT_PROFILE }
+			listeners.forEach(listener => listener())
+		}
+	}
 	// Кабинет удалили с другого устройства или прошло полгода
 	if (!signedIn && current.account !== null) forget()
 	return { login, signedIn }
+}
+
+export function updateProfile(change: ProfileChange) {
+	const started = session
+	return inTurn(async () => {
+		if (session !== started || snapshot().account === null) throw new Error('Войдите в кабинет ещё раз')
+		const profile = await call<Profile>('PATCH', '/api/account', change)
+		if (session !== started) return
+		state = { ...snapshot(), profile }
+		listeners.forEach(listener => listener())
+	})
 }
 
 export const loadRows = sync
@@ -195,8 +216,8 @@ export function restoreResult(entry: HistoryEntry) {
 
 export async function signIn(email: string, code: string): Promise<HistoryRow[]> {
 	const sent = unsynced().map(plain)
-	const { rows } = await call<{ rows: HistoryRow[] }>('POST', '/api/account/login', { email, code, items: sent })
-	return fromServer(rows, sent, maskEmail(email))
+	const { rows, profile } = await call<{ rows: HistoryRow[]; profile?: Profile }>('POST', '/api/account/login', { email, code, items: sent })
+	return fromServer(rows, sent, maskEmail(email), profile ?? DEFAULT_PROFILE)
 }
 
 /**

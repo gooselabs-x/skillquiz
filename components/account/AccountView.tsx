@@ -3,14 +3,18 @@
 import { useEffect, useMemo, useState } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
-import { ArrowRight } from 'lucide-react'
+import { ArrowRight, Bookmark, ChartNoAxesColumn, Clock3, Grid2X2 } from 'lucide-react'
 import { Button } from '@/components/gooseui/button'
+import { Tabs, TabsList, TabsTrigger } from '@/components/gooseui/tabs'
+import { Badge } from '@/components/gooseui/badge'
+import { Progress } from '@/components/gooseui/progress'
+import { ProfileHeader } from './ProfileHeader'
 import { AuthPanel } from '@/components/gooseui/auth-panel'
 import { HeroPattern } from '@/components/global/HeroPattern'
 import { QuizCard } from '@/components/quiz/QuizCard'
 import { checkLogin, entryKey, loadRows, useHistory } from '@/lib/account/history'
 import { groupByQuiz, passedQuizzes, pickNext } from '@/lib/account/overview'
-import type { HistoryRow } from '@/lib/account/types'
+import { DEFAULT_PROFILE, type HistoryRow } from '@/lib/account/types'
 import type { QuizCard as TestCard } from '@/lib/quiz/catalog'
 import { CATEGORY_UI } from '@/lib/quiz/category-ui'
 import { readProgress } from '@/lib/quiz/progress'
@@ -70,12 +74,7 @@ export function AccountView(props: Props) {
 		)
 	}
 	if (access === 'verified' && account !== null) {
-		return (
-			<>
-				<h1 className='mb-6 text-4xl sm:mb-8 sm:text-5xl'>Личный кабинет</h1>
-				<AccountHistory {...props} account={account} initial={initial} />
-			</>
-		)
+		return <AccountHistory {...props} account={account} initial={initial} />
 	}
 	const unavailable = access === 'unavailable'
 	return (
@@ -102,10 +101,7 @@ export function AccountView(props: Props) {
 						/>
 					</div>
 				}
-				footer={
-					!unavailable &&
-					'При первом входе создадим кабинет и перенесём в него результаты из этого браузера.'
-				}
+				footer={!unavailable && 'При первом входе создадим кабинет и перенесём в него результаты из этого браузера.'}
 			>
 				{unavailable ? (
 					<Button className='h-12' onClick={() => window.location.reload()}>
@@ -132,8 +128,11 @@ function AccountHistory({
 	account,
 	initial
 }: Props & { account: string; initial: HistoryRow[] | null }) {
-	const { entries } = useHistory()
-	const [summaries, setSummaries] = useState<Summaries>(() => new Map(initial?.map(row => [entryKey(row), row.summary])))
+	const { entries, profile = DEFAULT_PROFILE } = useHistory()
+	const [tab, setTab] = useState('all')
+	const [summaries, setSummaries] = useState<Summaries>(
+		() => new Map(initial?.map(row => [entryKey(row), row.summary]))
+	)
 	const [status, setStatus] = useState<'loading' | 'ready' | 'failed'>(initial ? 'ready' : 'loading')
 
 	useEffect(() => {
@@ -171,111 +170,179 @@ function AccountHistory({
 		starters
 	).flatMap(slug => bySlug.get(slug) ?? [])
 
-	// На телефоне блоки идут подряд, на широком экране прогресс и вход стоят колонкой справа.
-	// ym-hide-content: в записи Вебвизора вместо почты и результатов случайные буквы. Атрибуты он не скрывает
+	const saved = groups.filter(group => profile.saved.includes(group.quiz))
+	const visible = tab === 'saved' ? saved : groups
+	const progress = <PassedProgress sections={sections} passed={passedQuizzes(known)} />
+	const drafts = (
+		<section aria-labelledby='unfinished-title'>
+			<h2 id='unfinished-title' className='flex items-center gap-2 text-xl'>
+				Продолжить <Badge>{unfinished.length}</Badge>
+			</h2>
+			{!unfinished.length && <p className='mt-3 text-muted-foreground'>У вас нет начатых тестов.</p>}
+			<ul className='mt-4 space-y-3'>
+				{unfinished.map(({ card, answered }) => {
+					const { icon, color } = CATEGORY_UI[card.category]
+					const Icon = QUIZ_ICONS[card.slug] ?? icon
+					return (
+						<li key={card.slug}>
+							<Link
+								href={`/tests/${card.slug}`}
+								prefetch={false}
+								className='flex cursor-pointer items-center gap-3 rounded-3xl border bg-card p-4 hover:bg-muted'
+							>
+								<span
+									className='grid size-11 shrink-0 place-items-center rounded-2xl border border-neutral-950 text-neutral-950'
+									style={{ backgroundColor: color }}
+								>
+									<Icon className='size-5' aria-hidden='true' />
+								</span>
+								<div className='min-w-0 flex-1'>
+									<span className='sr-only'>Продолжить </span>
+									<p className='font-heading text-sm leading-snug font-bold'>{card.title}</p>
+									<p className='my-1 text-xs text-muted-foreground'>
+										Отвечено {answered} из {card.questions}
+									</p>
+									<Progress
+										value={answered}
+										max={card.questions}
+										aria-hidden='true'
+										className='h-2 border bg-background'
+										indicatorClassName='bg-[var(--fill)]'
+										style={{ '--fill': color } as React.CSSProperties}
+									/>
+								</div>
+								<ArrowRight className='size-4 shrink-0' aria-hidden='true' />
+							</Link>
+						</li>
+					)
+				})}
+			</ul>
+		</section>
+	)
 	return (
-		<div className='ym-hide-content grid items-start gap-x-8 gap-y-10 lg:grid-cols-[minmax(0,1fr)_21rem] lg:grid-rows-[auto_1fr]'>
-			<div className='space-y-10'>
-				{status === 'loading' && !groups.length && (
-					<div className='h-56 animate-pulse rounded-3xl bg-muted motion-reduce:animate-none' aria-hidden='true' />
-				)}
+		<div className='ym-hide-content space-y-6'>
+			<ProfileHeader
+				account={account}
+				profile={profile}
+				counts={[groups.length, unfinished.length, saved.length]}
+				select={value => {
+					setTab(value)
+					document.getElementById('profile-tabs')?.scrollIntoView({ block: 'start' })
+				}}
+			/>
+			<div className='grid items-start gap-x-8 gap-y-8 lg:grid-cols-[minmax(0,1fr)_21rem] lg:grid-rows-[auto_1fr]'>
+				<Tabs id='profile-tabs' value={tab} onValueChange={setTab} className='min-w-0 scroll-mt-20 gap-5'>
+					<TabsList
+						aria-label='Раздел профиля'
+						variant='underline'
+						className='h-12 justify-between gap-1 border-border/20 sm:justify-start sm:gap-6'
+					>
+						{[
+							{ value: 'all', title: 'Результаты', icon: Grid2X2 },
+							{ value: 'drafts', title: 'Начатые', icon: Clock3 },
+							{ value: 'saved', title: 'Сохранённые', icon: Bookmark },
+							{ value: 'stats', title: 'Прогресс', icon: ChartNoAxesColumn }
+						].map(({ value, title, icon: Icon }) => (
+							<TabsTrigger
+								key={value}
+								value={value}
+								className='border-0 px-0 text-[clamp(0.625rem,3vw,0.875rem)] font-semibold tracking-tight sm:tracking-normal'
+							>
+								<Icon className='max-sm:hidden' aria-hidden='true' />
+								{title}
+							</TabsTrigger>
+						))}
+					</TabsList>
+					{tab === 'drafts' ? (
+						drafts
+					) : tab === 'stats' ? (
+						progress
+					) : (
+						<>
+							{status === 'loading' && !groups.length && (
+								<div
+									className='h-56 animate-pulse rounded-3xl bg-muted motion-reduce:animate-none'
+									aria-hidden='true'
+								/>
+							)}
 
-				{status === 'failed' && !groups.length && <p role='alert'>Историю не удалось загрузить. Обновите страницу</p>}
+							{status === 'failed' && !groups.length && (
+								<p role='alert'>Историю не удалось загрузить. Обновите страницу</p>
+							)}
 
-				{unfinished.length > 0 && (
-					<section aria-labelledby='unfinished-title'>
-						<h2 id='unfinished-title' className={H2}>
-							Можно продолжить
+							{tab === 'saved' && !saved.length && status === 'ready' && (
+								<p className='text-muted-foreground'>
+									Нажмите на закладку в карточке результата, чтобы сохранить его здесь.
+								</p>
+							)}
+							{visible.length > 0 && (
+								<section aria-labelledby='history-title'>
+									<h2 id='history-title' className='sr-only'>
+										{tab === 'saved' ? 'Сохранённые тесты' : 'Пройденные тесты'}
+									</h2>
+									{status === 'failed' && (
+										<p role='alert' className='mt-3 text-sm text-muted-foreground'>
+											Итоги не загрузились, проверьте интернет. Разбор по кнопке откроется, как только появится связь
+										</p>
+									)}
+									<div className='grid items-start gap-4 md:grid-cols-2'>
+										{visible.map(({ quiz, attempts }) => (
+											<HistoryCard
+												key={quiz}
+												saved={profile.saved.includes(quiz)}
+												card={bySlug.get(quiz)!}
+												attempts={attempts}
+												summaries={summaries}
+												loading={status === 'loading'}
+											/>
+										))}
+									</div>
+								</section>
+							)}
+
+							{tab === 'all' && status === 'ready' && groups.length === 0 && (
+								<section className='rounded-3xl border bg-card p-6 sm:p-10' aria-labelledby='empty-title'>
+									<h2 id='empty-title' className={H2}>
+										Здесь появятся ваши результаты
+									</h2>
+									<p className='mt-3 max-w-xl leading-relaxed text-muted-foreground'>
+										Пройдите любой тест. Итог и дата каждой попытки сохранятся здесь
+									</p>
+									<Button asChild className='mt-6 h-12 px-6 text-base font-semibold'>
+										<Link href='/tests'>
+											Выбрать тест
+											<ArrowRight className='size-5' aria-hidden='true' />
+										</Link>
+									</Button>
+								</section>
+							)}
+						</>
+					)}
+				</Tabs>
+				<aside className='space-y-4 lg:col-start-2 lg:row-span-2 lg:row-start-1' aria-label='Прогресс и вход'>
+					{tab !== 'drafts' && unfinished.length > 0 && drafts}
+					{tab !== 'stats' && progress}
+					<section className='rounded-3xl border bg-card p-5 sm:p-6' aria-labelledby='account-title'>
+						<h2 id='account-title' className='text-xl'>
+							Вы вошли
 						</h2>
-						<ul className='mt-4 space-y-3'>
-							{unfinished.map(({ card, answered }) => {
-								const { icon, color } = CATEGORY_UI[card.category]
-								const Icon = QUIZ_ICONS[card.slug] ?? icon
-								return (
-									<li key={card.slug} className='flex flex-wrap items-center gap-4 rounded-3xl border bg-card p-4 sm:p-5'>
-										<span
-											className='grid size-12 shrink-0 place-items-center rounded-2xl border border-neutral-950 text-neutral-950'
-											style={{ backgroundColor: color }}
-										>
-											<Icon className='size-6' aria-hidden='true' />
-										</span>
-										<div className='min-w-40 flex-1'>
-											<p className='font-heading leading-snug font-bold'>{card.title}</p>
-											<p className='mt-0.5 text-sm text-muted-foreground'>
-												Отвечено {answered} из {card.questions}
-											</p>
-										</div>
-										<Button asChild className='h-11 px-5 font-semibold max-sm:w-full'>
-											<Link href={`/tests/${card.slug}`} prefetch={false}>
-												Продолжить
-												<ArrowRight aria-hidden='true' />
-											</Link>
-										</Button>
-									</li>
-								)
-							})}
-						</ul>
+						<AccountCard account={account} />
 					</section>
-				)}
+				</aside>
 
-				{groups.length > 0 && (
-					<section aria-labelledby='history-title'>
-						<h2 id='history-title' className={H2}>
-							Пройденные тесты
+				{tab === 'all' && next.length > 0 && (
+					<section aria-labelledby='next-title'>
+						<h2 id='next-title' className={H2}>
+							{groups.length > 0 ? 'Что пройти дальше' : 'С чего начать'}
 						</h2>
-						{status === 'failed' && (
-							<p role='alert' className='mt-3 text-sm text-muted-foreground'>
-								Итоги не загрузились, проверьте интернет. Разбор по кнопке откроется, как только появится связь
-							</p>
-						)}
-						<div className='mt-4 grid items-start gap-4 md:grid-cols-2'>
-							{groups.map(({ quiz, attempts }) => (
-								<HistoryCard key={quiz} card={bySlug.get(quiz)!} attempts={attempts} summaries={summaries} loading={status === 'loading'} />
+						<div className='mt-4 grid gap-4 sm:grid-cols-2'>
+							{next.map(card => (
+								<QuizCard key={card.slug} quiz={card} />
 							))}
 						</div>
 					</section>
 				)}
-
-				{status === 'ready' && groups.length === 0 && unfinished.length === 0 && (
-					<section className='rounded-3xl border bg-card p-6 sm:p-10' aria-labelledby='empty-title'>
-						<h2 id='empty-title' className={H2}>
-							Здесь появятся ваши результаты
-						</h2>
-						<p className='mt-3 max-w-xl leading-relaxed text-muted-foreground'>
-							Пройдите любой тест. Итог и дата каждой попытки сохранятся здесь
-						</p>
-						<Button asChild className='mt-6 h-12 px-6 text-base font-semibold'>
-							<Link href='/tests'>
-								Выбрать тест
-								<ArrowRight className='size-5' aria-hidden='true' />
-							</Link>
-						</Button>
-					</section>
-				)}
 			</div>
-
-			<aside className='space-y-4 lg:col-start-2 lg:row-span-2 lg:row-start-1' aria-label='Прогресс и вход'>
-				<PassedProgress sections={sections} passed={passedQuizzes(entries)} />
-				<section className='rounded-3xl border bg-card p-5 sm:p-6' aria-labelledby='account-title'>
-					<h2 id='account-title' className='text-xl'>
-						Вы вошли
-					</h2>
-					<AccountCard account={account} />
-				</section>
-			</aside>
-
-			{next.length > 0 && (
-				<section aria-labelledby='next-title'>
-					<h2 id='next-title' className={H2}>
-						{groups.length > 0 ? 'Что пройти дальше' : 'С чего начать'}
-					</h2>
-					<div className='mt-4 grid gap-4 sm:grid-cols-2'>
-						{next.map(card => (
-							<QuizCard key={card.slug} quiz={card} />
-						))}
-					</div>
-				</section>
-			)}
 		</div>
 	)
 }

@@ -93,3 +93,15 @@ CREATE TABLE IF NOT EXISTS blog_ratings (
 	score SMALLINT NOT NULL CHECK (score BETWEEN 1 AND 5),
 	PRIMARY KEY (post_id, vote_id)
 );
+
+-- Закрытый профиль. Фото и закладки удаляются вместе с кабинетом.
+CREATE TABLE IF NOT EXISTS account_profiles (
+	account_id BIGINT PRIMARY KEY REFERENCES accounts (id) ON DELETE CASCADE,
+	name TEXT NOT NULL DEFAULT '',
+	bio TEXT NOT NULL DEFAULT '',
+	avatar TEXT NOT NULL DEFAULT 'star',
+	cover TEXT NOT NULL DEFAULT '#ffbf00',
+	photo BYTEA,
+	photo_version UUID,
+	saved TEXT[] NOT NULL DEFAULT '{}'
+);

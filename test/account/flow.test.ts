@@ -70,6 +70,43 @@ describe.skipIf(!url)('личный кабинет', async () => {
 	})
 	afterAll(async () => (await getDb()).end())
 
+	it('профиль, фото и закладки доступны только владельцу и удаляются вместе с кабинетом', async () => {
+		const avatar = await import('@/app/api/account/avatar/route')
+		const { default: sharp } = await import('sharp')
+		const { token } = await login('profile@example.com')
+		const other = await login('other@example.com')
+		const change = (body: unknown, key = token) => account.PATCH(request('PATCH', body, key))
+		const get = async (key: string) => (await (await account.GET(request('GET', undefined, key))).json()).profile
+		const base = { name: ' Анна ', bio: 'Мой профиль', avatar: 'photo', cover: '#ffbf00' }
+		expect((await change(base, 'invalid')).status).toBe(401)
+		expect((await change({ ...base, avatar: 'invalid' })).status).toBe(400)
+		expect((await change({ ...base, photo: 'AAAA' })).status).toBe(400)
+		expect((await change({ quiz: 'нет', saved: true })).status).toBe(400)
+		const image = await sharp({ create: { width: 100, height: 100, channels: 3, background: 'red' } })
+			.jpeg()
+			.toBuffer()
+		expect((await change({ ...base, photo: image.toString('base64') })).status).toBe(200)
+		const profile = await get(token)
+		expect(profile).toMatchObject({ name: 'Анна', avatar: 'photo', saved: [] })
+		const photo = (key: string) => {
+			const req = request('GET', undefined, key)
+			req.nextUrl.searchParams.set('v', profile.photoVersion)
+			return avatar.GET(req)
+		}
+		expect((await photo(token)).headers.get('content-type')).toBe('image/jpeg')
+		expect((await photo(other.token)).status).toBe(404)
+		expect(await get(other.token)).toBeUndefined()
+		for (let i = 0; i < 2; i++) expect((await change({ quiz: 'stress-level', saved: true })).status).toBe(200)
+		expect((await change({ ...base, name: 'Аня' })).status).toBe(200)
+		expect(await get(token)).toMatchObject({ name: 'Аня', saved: ['stress-level'], photoVersion: profile.photoVersion })
+		expect((await change({ quiz: 'stress-level', saved: false })).status).toBe(200)
+		expect((await get(token)).saved).toEqual([])
+		expect((await change({ ...base, avatar: 'star' })).status).toBe(200)
+		expect((await photo(token)).status).toBe(404)
+		await account.DELETE(request('DELETE', undefined, token))
+		expect((await (await getDb()).query('SELECT * FROM account_profiles')).rowCount).toBe(0)
+	})
+
 	it('PDF требует действующего сеанса, не сохраняет чужой разбор и закрывается при выходе', async () => {
 		const pdf = (token?: string, code = stress) => pdfRoute.POST(request('POST', { quiz: 'stress-level', code }, token))
 		expect((await pdf()).status).toBe(401)
